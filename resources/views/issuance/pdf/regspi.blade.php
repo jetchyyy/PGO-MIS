@@ -62,19 +62,20 @@
         </tr>
     </thead>
     <tbody>
-        @php($remainingRows = max(5 - $issuance->lines->count(), 0))
-        @foreach($issuance->lines as $i => $line)
+        @php($rows = $regspiEntries ?? collect())
+        @php($remainingRows = max(5 - $rows->count(), 0))
+        @foreach($rows as $line)
         <tr class="data-row">
-            <td class="center">{{ $issuance->transaction_date ? \Carbon\Carbon::parse($issuance->transaction_date)->format('m/d/Y') : '' }}</td>
-            <td class="center">{{ $documentControlNo ?? $issuance->control_no }}</td>
-            <td>{{ $line->description }}</td>
-            <td class="center">{{ $line->estimated_useful_life ?? '' }}</td>
-            <td class="center">{{ $line->quantity }}</td>
-            <td class="center">{{ $line->unit }}</td>
-            <td class="numeric">{{ number_format($line->unit_cost, 2) }}</td>
-            <td class="numeric">{{ number_format($line->total_cost, 2) }}</td>
-            <td class="center">{{ strtoupper($line->classification) }}</td>
-            <td>{{ $line->remarks ?? '' }}</td>
+            <td class="center">{{ $line['date'] ? \Carbon\Carbon::parse($line['date'])->format('m/d/Y') : '' }}</td>
+            <td class="center">{{ $line['reference_no'] ?? '' }}</td>
+            <td>{{ $line['description'] ?? '' }}</td>
+            <td class="center">{{ $line['estimated_useful_life'] ?? '' }}</td>
+            <td class="center">{{ number_format((float) ($line['quantity'] ?? 0)) }}</td>
+            <td class="center">{{ $line['unit'] ?? '' }}</td>
+            <td class="numeric">{{ number_format((float) ($line['unit_cost'] ?? 0), 2) }}</td>
+            <td class="numeric">{{ number_format((float) ($line['total_cost'] ?? 0), 2) }}</td>
+            <td class="center">{{ $line['classification'] ?? '' }}</td>
+            <td>{{ $line['remarks'] ?? '' }}</td>
         </tr>
         @endforeach
         @for($i = 0; $i < $remainingRows; $i++)
@@ -88,7 +89,6 @@
     </tbody>
 </table>
 
-{{-- Totals Row --}}
 <table>
     <tr>
         <td style="width:66%; border:none;"></td>
@@ -97,7 +97,6 @@
     </tr>
 </table>
 
-{{-- Signature Section --}}
 <div class="sig-section">
     <div class="sig-row">
         <div class="sig-block">

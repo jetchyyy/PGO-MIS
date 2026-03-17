@@ -37,7 +37,7 @@
 
     <div class="w-full px-4 sm:px-6 lg:px-8 pt-4">
         <div class="rounded border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-            Select an item from the catalog to see how many unissued units are still available. Quantity is limited to the remaining stock.
+            You can now issue from the catalog or switch a line to manual entry for items not yet in inventory. For ICS items, you can also enter serial numbers on the issuance line.
         </div>
     </div>
 
@@ -135,6 +135,9 @@
                         <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-xs font-bold text-gray-400">ITEM #<span x-text="index + 1"></span></span>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold border"
+                                      :class="line.is_manual ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-indigo-200 bg-indigo-50 text-indigo-700'"
+                                      x-text="line.is_manual ? 'Manual Entry' : 'Catalog / Inventory'"></span>
                                 <template x-if="line.unit_cost > 0">
                                     <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase border"
                                           :class="getLineClassification(line).badgeClass"
@@ -151,6 +154,19 @@
                             <button type="button" x-show="lines.length > 1" @click="removeLine(index)"
                                 class="text-red-400 hover:text-red-600 text-xs font-semibold transition">
                                 &times; Remove
+                            </button>
+                        </div>
+
+                        <div class="mb-4 flex flex-col gap-3 rounded border border-dashed border-gray-300 bg-gray-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Entry Mode</p>
+                                <p class="text-xs text-gray-500" x-text="line.is_manual ? 'Use this for items not yet recorded in inventory.' : 'Use this to issue available stock from the item catalog.'"></p>
+                            </div>
+                            <button type="button"
+                                @click="toggleManualLine(line)"
+                                class="inline-flex items-center justify-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition"
+                                :class="line.is_manual ? 'border-sky-300 bg-sky-100 text-sky-700 hover:bg-sky-200' : 'border-indigo-300 bg-indigo-100 text-indigo-700 hover:bg-indigo-200'">
+                                <span x-text="line.is_manual ? 'Use Catalog Source' : 'Use Manual Entry'"></span>
                             </button>
                         </div>
 
@@ -178,7 +194,7 @@
                             <div class="flex flex-col gap-1.5 md:col-span-2 relative" x-data="{ showSuggestions: false, suggestions: [], browseOpen: false, browseItems: [], browseQuery: '' }" @click.outside="showSuggestions = false">
                                 <div class="flex items-center justify-between gap-2">
                                     <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Description <span class="text-red-400">*</span></label>
-                                    <button type="button"
+                                    <button type="button" x-show="!line.is_manual"
                                         @click="
                                             browseOpen = !browseOpen;
                                             if (browseOpen) {
@@ -195,6 +211,14 @@
                                 <input type="hidden" :name="'lines['+index+'][inventory_item_id]'" x-model="line.inventory_item_id">
                                 <input :name="'lines['+index+'][description]'" x-model="line.description"
                                     @input.debounce.300ms="
+                                        if (line.is_manual) {
+                                            line.inventory_item_id = '';
+                                            line.item_id = '';
+                                            line.available_quantity = null;
+                                            showSuggestions = false;
+                                            suggestions = [];
+                                            return;
+                                        }
                                         line.inventory_item_id = '';
                                         line.item_id = '';
                                         line.available_quantity = null;
@@ -206,9 +230,10 @@
                                     "
                                     @focus="if (suggestions.length > 0) showSuggestions = true"
                                     autocomplete="off"
-                                    class="rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-[#1a2c5b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a2c5b]" placeholder="Search item catalog" required>
+                                    class="rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-[#1a2c5b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a2c5b]"
+                                    :placeholder="line.is_manual ? 'Type item description manually' : 'Search item catalog'" required>
 
-                                <div x-show="showSuggestions" x-cloak
+                                <div x-show="!line.is_manual && showSuggestions" x-cloak
                                      class="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded shadow-lg max-h-56 overflow-y-auto">
                                     <template x-for="item in suggestions" :key="item.id">
                                         <button type="button"
@@ -233,7 +258,7 @@
                                     </template>
                                 </div>
 
-                                <div x-show="browseOpen" x-cloak class="mt-2 rounded border border-gray-200 bg-white p-2">
+                                <div x-show="!line.is_manual && browseOpen" x-cloak class="mt-2 rounded border border-gray-200 bg-white p-2">
                                     <div class="mb-2 flex gap-2">
                                         <input type="text" x-model="browseQuery" placeholder="Search item catalog"
                                             class="w-full rounded border border-gray-300 px-2 py-1 text-xs">
@@ -268,6 +293,15 @@
                                 <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Property No.</label>
                                 <input :name="'lines['+index+'][property_no]'" x-model="line.property_no"
                                     class="rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-[#1a2c5b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a2c5b]" placeholder="Optional">
+                            </div>
+                            <div class="flex flex-col gap-1.5 md:col-span-2">
+                                <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Serial No.</label>
+                                <textarea :name="'lines['+index+'][serial_number]'" x-model="line.serial_number" rows="2"
+                                    class="rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-[#1a2c5b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a2c5b]"
+                                    placeholder="Optional. For multiple units, enter one serial number per line."></textarea>
+                                <p class="text-[11px] text-gray-500">
+                                    For qty greater than 1, separate serial numbers by line break so they can appear in ICS and be assigned to generated inventory records.
+                                </p>
                             </div>
                             <div class="flex flex-col gap-1.5">
                                 <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Date Acquired</label>
@@ -336,9 +370,11 @@ function issuanceForm() {
         inventory_item_id: '',
         quantity: 1,
         available_quantity: null,
+        is_manual: false,
         unit: '',
         description: '',
         property_no: '',
+        serial_number: '',
         date_acquired: '',
         unit_cost: 0,
         estimated_useful_life: '',
@@ -356,6 +392,16 @@ function issuanceForm() {
             if (this.lines.length > 1) this.lines.splice(index, 1);
         },
 
+        toggleManualLine(line) {
+            line.is_manual = !line.is_manual;
+            line.item_id = '';
+            line.inventory_item_id = '';
+            line.available_quantity = null;
+            if (line.is_manual) {
+                line.property_no = line.property_no || '';
+            }
+        },
+
         normalizeLineQuantity(line) {
             const parsed = parseInt(line.quantity || 1, 10);
             line.quantity = Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
@@ -369,10 +415,12 @@ function issuanceForm() {
         },
 
         selectCatalogItem(line, item) {
+            line.is_manual = false;
             line.inventory_item_id = '';
             line.item_id = item.id;
             line.description = item.name + (item.description ? ' - ' + item.description : '');
             line.property_no = '';
+            line.serial_number = '';
             line.date_acquired = '';
             line.unit = item.unit || '';
             line.unit_cost = parseFloat(item.unit_cost);

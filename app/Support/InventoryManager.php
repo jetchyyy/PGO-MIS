@@ -18,10 +18,27 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryManager
 {
+    /**
+     * @return array<int, string>
+     */
+    private static function parseSerialNumbers(?string $serialNumber): array
+    {
+        if ($serialNumber === null) {
+            return [];
+        }
+
+        return collect(preg_split('/[\r\n,]+/', $serialNumber) ?: [])
+            ->map(fn ($value) => trim((string) $value))
+            ->filter(fn ($value) => $value !== '')
+            ->values()
+            ->all();
+    }
+
     public static function recordIssuance(PropertyTransaction $transaction, PropertyTransactionLine $line, ?int $actedBy = null): void
     {
         if ($line->inventory_item_id) {
             $inventory = InventoryItem::findOrFail($line->inventory_item_id);
+            $serialNumbers = self::parseSerialNumbers($line->serial_number);
             $inventory->update([
                 'item_id' => $line->item_id ?: $inventory->item_id,
                 'property_transaction_line_id' => $line->id,
@@ -29,6 +46,7 @@ class InventoryManager
                 'fund_cluster_id' => $transaction->fund_cluster_id,
                 'current_employee_id' => $transaction->employee_id,
                 'accountable_name' => $transaction->employee?->name,
+                'serial_number' => $inventory->serial_number ?: ($serialNumbers[0] ?? $line->serial_number),
                 'status' => 'issued',
                 'issued_at' => $transaction->transaction_date,
             ]);
@@ -49,6 +67,8 @@ class InventoryManager
             return;
         }
 
+        $serialNumbers = self::parseSerialNumbers($line->serial_number);
+
         if ($line->item_id) {
             $stockItems = InventoryItem::query()
                 ->where('item_id', $line->item_id)
@@ -65,13 +85,14 @@ class InventoryManager
                 );
             }
 
-            $stockItems->take((int) $line->quantity)->each(function (InventoryItem $inventory) use ($transaction, $line, $actedBy): void {
+            $stockItems->take((int) $line->quantity)->values()->each(function (InventoryItem $inventory, int $index) use ($transaction, $line, $actedBy, $serialNumbers): void {
                 $inventory->update([
                     'property_transaction_line_id' => $line->id,
                     'office_id' => $transaction->office_id,
                     'fund_cluster_id' => $transaction->fund_cluster_id,
                     'current_employee_id' => $transaction->employee_id,
                     'accountable_name' => $transaction->employee?->name,
+                    'serial_number' => $inventory->serial_number ?: ($serialNumbers[$index] ?? ($line->quantity === 1 ? $line->serial_number : null)),
                     'status' => 'issued',
                     'issued_at' => $transaction->transaction_date,
                 ]);
@@ -108,6 +129,7 @@ class InventoryManager
                 'unit_cost' => $line->unit_cost,
                 'classification' => $line->classification,
                 'property_no' => $line->property_no,
+                'serial_number' => $serialNumbers[$i] ?? ($line->quantity === 1 ? $line->serial_number : null),
                 'date_acquired' => $line->date_acquired ?? $transaction->transaction_date,
                 'status' => 'issued',
                 'issued_at' => $transaction->transaction_date,

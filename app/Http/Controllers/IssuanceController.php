@@ -10,12 +10,14 @@ use App\Models\PrintLog;
 use App\Models\PropertyTransaction;
 use App\Models\InventoryItem;
 use App\Models\Signatory;
+use App\Models\TransferLine;
 use App\Support\AuditLogger;
 use App\Support\DocumentControlRegistry;
 use App\Support\NumberGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -128,6 +130,7 @@ class IssuanceController extends Controller
                 $unit = $inventory?->unit ?? $line['unit'];
                 $description = $inventory?->description ?? $line['description'];
                 $propertyNo = $inventory?->property_no ?? ($line['property_no'] ?? null);
+                $serialNumber = $inventory?->serial_number ?? ($line['serial_number'] ?? null);
                 $dateAcquired = $inventory?->date_acquired ?? ($line['date_acquired'] ?? null);
                 $unitCost = $inventory ? (float) $inventory->unit_cost : (float) $line['unit_cost'];
                 $classificationPerLine = $unitCost >= 50000 ? 'ppe' : ($unitCost >= 5000 ? 'sphv' : 'splv');
@@ -139,6 +142,7 @@ class IssuanceController extends Controller
                     'unit' => $unit,
                     'description' => $description,
                     'property_no' => $propertyNo,
+                    'serial_number' => $serialNumber,
                     'date_acquired' => $dateAcquired,
                     'unit_cost' => $unitCost,
                     'total_cost' => $qty * $unitCost,
@@ -232,6 +236,8 @@ class IssuanceController extends Controller
             ->orderBy('id')
             ->get()
             ->groupBy('property_transaction_line_id');
+        $reportEntries = $this->buildReportEntries($issuance, $document?->control_no ?? $issuance->control_no);
+        $regspiEntries = $this->buildRegspiEntries($issuance, $document?->control_no ?? $issuance->control_no);
 
         return Pdf::loadView('issuance.pdf.'.$template, [
             'issuance' => $issuance,
@@ -239,9 +245,126 @@ class IssuanceController extends Controller
             'sig' => $sig,
             'documentControlNo' => $document?->control_no,
             'inventoryByLine' => $inventoryByLine,
+            'reportEntries' => $reportEntries,
+            'regspiEntries' => $regspiEntries,
         ])->setOption([
             'isRemoteEnabled' => true,
             'isHtml5ParserEnabled' => true,
         ])->setPaper('a4', $orientation)->stream($template.'-'.($document?->control_no ?? $issuance->control_no).'.pdf');
+    }
+
+    private function buildReportEntries(PropertyTransaction $issuance, string $issuanceReferenceNo): Collection
+    {
+        $initialQuantity = (int) $issuance->lines->sum('quantity');
+        $initialAmount = (float) $issuance->lines->sum('total_cost');
+        $runningQuantity = $initialQuantity;
+        $runningAmount = $initialAmount;
+
+        $entries = collect([
+            [
+                'type' => 'issuance',
+                'date' => $issuance->transaction_date,
+                'reference_no' => $issuanceReferenceNo,
+                'qty_in' => $initialQuantity,
+                'qty_out' => null,
+                'unit_cost' => (float) ($issuance->lines->first()->unit_cost ?? 0),
+                'office_officer' => trim(($issuance->office->name ?? '').' / '.($issuance->employee->name ?? '')),
+                'transaction_amount' => $initialAmount,
+                'running_balance_qty' => $runningQuantity,
+                'running_balance_amount' => $runningAmount,
+                'remarks' => $issuance->document_type.' issuance',
+            ],
+        ]);
+
+        $transferGroups = TransferLine::query()
+            ->with(['transfer.fromEmployee', 'transfer.toEmployee'])
+            ->whereIn('property_transaction_line_id', $issuance->lines->pluck('id'))
+            ->whereHas('transfer', fn ($query) => $query->whereIn('status', ['approved', 'issued']))
+            ->get()
+            ->groupBy('transfer_id')
+            ->sortBy(fn (Collection $lines) => optional($lines->first()->transfer)->transfer_date?->format('Y-m-d') ?? '');
+
+        foreach ($transferGroups as $lines) {
+            $transfer = $lines->first()->transfer;
+            if (! $transfer) {
+                continue;
+            }
+
+            $qtyOut = (int) $lines->sum('quantity');
+            $amountOut = (float) $lines->sum('amount');
+            $runningQuantity = max(0, $runningQuantity - $qtyOut);
+            $runningAmount = max(0, $runningAmount - $amountOut);
+
+            $entries->push([
+                'type' => 'transfer',
+                'date' => $transfer->transfer_date,
+                'reference_no' => $transfer->control_no,
+                'qty_in' => null,
+                'qty_out' => $qtyOut,
+                'unit_cost' => $qtyOut > 0 ? ($amountOut / $qtyOut) : 0,
+                'office_officer' => trim(($transfer->fromEmployee?->name ?? 'Unassigned').' to '.($transfer->toEmployee?->name ?? 'Unassigned')),
+                'transaction_amount' => $amountOut,
+                'running_balance_qty' => $runningQuantity,
+                'running_balance_amount' => $runningAmount,
+                'remarks' => 'Transferred via '.$transfer->document_type.' '.$transfer->control_no,
+            ]);
+        }
+
+        return $entries;
+    }
+
+    private function buildRegspiEntries(PropertyTransaction $issuance, string $issuanceReferenceNo): Collection
+    {
+        $entries = $issuance->lines->map(function ($line) use ($issuance, $issuanceReferenceNo): array {
+            return [
+                'type' => 'issuance',
+                'date' => $issuance->transaction_date,
+                'reference_no' => $issuanceReferenceNo,
+                'description' => $line->description,
+                'estimated_useful_life' => $line->estimated_useful_life,
+                'quantity' => (int) $line->quantity,
+                'unit' => $line->unit,
+                'unit_cost' => (float) $line->unit_cost,
+                'total_cost' => (float) $line->total_cost,
+                'classification' => strtoupper((string) $line->classification),
+                'remarks' => $line->remarks ?? 'Issued',
+            ];
+        });
+
+        $transferLines = TransferLine::query()
+            ->with(['transfer.fromEmployee', 'transfer.toEmployee', 'sourceLine'])
+            ->whereIn('property_transaction_line_id', $issuance->lines->pluck('id'))
+            ->whereHas('transfer', fn ($query) => $query->whereIn('status', ['approved', 'issued']))
+            ->get()
+            ->sortBy(fn (TransferLine $line) => [
+                optional($line->transfer)->transfer_date?->format('Y-m-d') ?? '',
+                $line->id,
+            ]);
+
+        foreach ($transferLines as $line) {
+            $transfer = $line->transfer;
+            if (! $transfer) {
+                continue;
+            }
+
+            $entries->push([
+                'type' => 'transfer',
+                'date' => $transfer->transfer_date,
+                'reference_no' => $transfer->control_no,
+                'description' => $line->description,
+                'estimated_useful_life' => $line->sourceLine?->estimated_useful_life,
+                'quantity' => (int) $line->quantity,
+                'unit' => $line->unit,
+                'unit_cost' => $line->quantity > 0 ? ((float) $line->amount / (int) $line->quantity) : 0,
+                'total_cost' => (float) $line->amount,
+                'classification' => strtoupper((string) ($line->sourceLine?->classification ?? '')),
+                'remarks' => 'Transferred: '.($transfer->fromEmployee?->name ?? 'Unassigned').' to '.($transfer->toEmployee?->name ?? 'Unassigned'),
+            ]);
+        }
+
+        return $entries->sortBy(fn (array $entry) => [
+            optional($entry['date'])?->format('Y-m-d') ?? '',
+            $entry['type'] === 'issuance' ? 0 : 1,
+        ])->values();
     }
 }

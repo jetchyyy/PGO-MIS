@@ -61,20 +61,22 @@
         </tr>
     </thead>
     <tbody>
-        {{-- First entry from the issuance itself --}}
+        @php($rows = $reportEntries ?? collect())
+        @foreach($rows as $entry)
         <tr class="data-row">
-            <td class="center">{{ $issuance->transaction_date ? \Carbon\Carbon::parse($issuance->transaction_date)->format('m/d/Y') : '' }}</td>
-            <td class="center">{{ $documentControlNo ?? $issuance->control_no }}</td>
-            <td class="center">{{ $issuance->lines->sum('quantity') }}</td>
-            <td class="numeric">{{ number_format($issuance->lines->first()->unit_cost ?? 0, 2) }}</td>
-            <td>{{ $issuance->office->name ?? '' }} / {{ $issuance->employee->name ?? '' }}</td>
-            <td class="center">{{ $issuance->lines->sum('quantity') }}</td>
-            <td class="numeric">{{ number_format($issuance->lines->sum('total_cost'), 2) }}</td>
-            <td class="numeric">{{ number_format($issuance->lines->sum('total_cost'), 2) }}</td>
-            <td>{{ $issuance->document_type }} — {{ $issuance->lines->first()->classification === 'sphv' ? 'High Value' : 'Low Value' }}</td>
+            <td class="center">{{ $entry['date'] ? \Carbon\Carbon::parse($entry['date'])->format('m/d/Y') : '' }}</td>
+            <td class="center">{{ $entry['reference_no'] ?? '' }}</td>
+            <td class="center">{{ $entry['qty_in'] !== null ? number_format((float) $entry['qty_in']) : '' }}</td>
+            <td class="numeric">{{ $entry['qty_in'] !== null ? number_format((float) ($entry['unit_cost'] ?? 0), 2) : '' }}</td>
+            <td>{{ $entry['office_officer'] ?? '' }}</td>
+            <td class="center">{{ number_format((float) ($entry['running_balance_qty'] ?? 0)) }}</td>
+            <td class="numeric">{{ number_format((float) ($entry['running_balance_amount'] ?? 0), 2) }}</td>
+            <td class="numeric">{{ number_format((float) ($entry['transaction_amount'] ?? 0), 2) }}</td>
+            <td>{{ $entry['remarks'] ?? '' }}</td>
         </tr>
-        {{-- Blank rows for future entries --}}
-        @for($i = 0; $i < 22; $i++)
+        @endforeach
+        @php($remainingRows = max(22 - $rows->count(), 0))
+        @for($i = 0; $i < $remainingRows; $i++)
         <tr class="data-row">
             <td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
         </tr>

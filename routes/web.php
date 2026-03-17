@@ -81,6 +81,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/breakdown', [ReportsController::class, 'breakdown'])->name('breakdown');
         Route::get('/regspi', [ReportsController::class, 'regspi'])->name('regspi');
         Route::get('/logs', [ReportsController::class, 'logs'])->name('logs');
+        Route::get('/export/{report}/{format}', [ReportsController::class, 'export'])->name('export');
     });
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

@@ -27,6 +27,7 @@ class IssuanceStoreRequest extends FormRequest
             'lines.*.unit' => ['required', 'string', 'max:100'],
             'lines.*.description' => ['required', 'string', 'max:1000'],
             'lines.*.property_no' => ['nullable', 'string', 'max:255'],
+            'lines.*.serial_number' => ['nullable', 'string', 'max:1000'],
             'lines.*.date_acquired' => ['nullable', 'date'],
             'lines.*.unit_cost' => ['required', 'numeric', 'min:0.01'],
             'lines.*.estimated_useful_life' => ['nullable', 'string', 'max:100'],
