@@ -24,16 +24,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::before(fn (User $user, string $ability) => $user->hasRole(User::ROLE_SUPER_ADMIN, User::ROLE_SYSTEM_ADMIN) ? true : null);
+        Gate::before(fn (User $user, string $ability) => $user->hasRole(User::ROLE_SUPER_ADMIN) ? true : null);
 
-        Gate::define('issuance.manage', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
-        Gate::define('transfer.manage', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
-        Gate::define('return.manage', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
-        Gate::define('disposal.manage', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
-        Gate::define('inventory.manage', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL, User::ROLE_ACCOUNTABLE_OFFICER));
-        Gate::define('approvals.manage', fn (User $user) => $user->hasRole(User::ROLE_APPROVING_OFFICIAL));
-        Gate::define('reports.view', fn (User $user) => $user->hasRole(User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL, User::ROLE_AUDIT_VIEWER));
-        Gate::define('logs.view', fn (User $user) => $user->hasRole(User::ROLE_APPROVING_OFFICIAL, User::ROLE_AUDIT_VIEWER));
+        Gate::define('issuance.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
+        Gate::define('transfer.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
+        Gate::define('return.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
+        Gate::define('disposal.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL));
+        Gate::define('inventory.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL, User::ROLE_ACCOUNTABLE_OFFICER));
+        Gate::define('approvals.manage', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_APPROVING_OFFICIAL));
+        Gate::define('reports.view', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_PROPERTY_STAFF, User::ROLE_APPROVING_OFFICIAL, User::ROLE_AUDIT_VIEWER));
+        Gate::define('logs.view', fn (User $user) => $user->hasRole(User::ROLE_SYSTEM_ADMIN, User::ROLE_APPROVING_OFFICIAL, User::ROLE_AUDIT_VIEWER));
 
         View::share('whiteLabel', $this->resolveWhiteLabel());
     }

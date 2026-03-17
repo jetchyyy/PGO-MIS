@@ -42,12 +42,12 @@
                 </div>
 
                 <div>
-                    <label for="role" class="block text-xs font-bold uppercase tracking-widest text-gray-600">Role</label>
-                    <select id="role" name="role" required
+                    <label for="role_id" class="block text-xs font-bold uppercase tracking-widest text-gray-600">Role</label>
+                    <select id="role_id" name="role_id" required
                             class="mt-1 block w-full rounded border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-[#1a2c5b] focus:ring-[#1a2c5b]">
                         <option value="">Select role...</option>
                         @foreach($roleOptions as $value => $label)
-                            <option value="{{ $value }}" @selected(old('role') === $value)>{{ $label }}</option>
+                            <option value="{{ $value }}" @selected(old('role_id', \App\Models\Role::where('name', 'cms')->first()?->id) == $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>

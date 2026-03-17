@@ -89,15 +89,26 @@ class DisposalController extends Controller
                 ->with('status', 'A disposal draft already exists for this return record.');
         }
 
+        $returnLines = $propertyReturn->lines->values();
+        $submittedLines = $validated['lines'] ?? [];
+
         try {
-            $documentType = Disposal::resolveDocumentType($propertyReturn->lines->all());
+            $documentType = Disposal::resolveDocumentType(
+                collect($submittedLines)->map(function ($input, $index) use ($returnLines) {
+                    $returnLine = $returnLines[$index] ?? null;
+
+                    return [
+                        'unit_cost' => $input['unit_cost'] ?? $returnLine?->unit_cost,
+                    ];
+                })
+            );
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([
                 'property_return_id' => $e->getMessage(),
             ]);
         }
 
-        $disposal = DB::transaction(function () use ($validated, $request, $documentType, $propertyReturn) {
+        $disposal = DB::transaction(function () use ($validated, $request, $documentType, $propertyReturn, $returnLines, $submittedLines) {
             $disposal = Disposal::create([
                 'entity_name' => $propertyReturn->entity_name,
                 'employee_id' => $propertyReturn->employee_id,
@@ -126,12 +137,13 @@ class DisposalController extends Controller
 
             $disposal->update(['control_no' => NumberGenerator::next($disposal->document_type, $validated['disposal_date'])]);
 
-            foreach ($propertyReturn->lines as $line) {
-                $qty = (int) $line->quantity;
-                $unitCost = (float) $line->unit_cost;
+            foreach ($submittedLines as $index => $input) {
+                $returnLine = $returnLines[$index] ?? null;
+                $qty = (int) ($input['quantity'] ?? $returnLine?->quantity);
+                $unitCost = (float) ($input['unit_cost'] ?? $returnLine?->unit_cost);
                 $total = $qty * $unitCost;
                 $formulaDepreciation = DisposalDepreciation::calculate(
-                    $line->date_acquired?->toDateString(),
+                    $returnLine?->date_acquired?->toDateString(),
                     $validated['disposal_date'],
                     $total
                 );
@@ -140,20 +152,20 @@ class DisposalController extends Controller
                 $carryingAmount = max(0, round($total - $depr, 2));
 
                 $disposal->lines()->create([
-                    'item_id' => $line->item_id,
-                    'inventory_item_id' => $line->inventory_item_id,
-                    'property_transaction_line_id' => $line->property_transaction_line_id,
-                    'date_acquired' => $line->date_acquired,
-                    'particulars' => $line->particulars,
-                    'property_no' => $line->property_no,
+                    'item_id' => $returnLine?->item_id,
+                    'inventory_item_id' => $returnLine?->inventory_item_id,
+                    'property_transaction_line_id' => $returnLine?->property_transaction_line_id,
+                    'date_acquired' => $returnLine?->date_acquired,
+                    'particulars' => $input['particulars'] ?? $returnLine?->particulars,
+                    'property_no' => $input['property_no'] ?? $returnLine?->property_no,
                     'quantity' => $qty,
-                    'unit' => $line->unit,
+                    'unit' => $input['unit'] ?? $returnLine?->unit,
                     'unit_cost' => $unitCost,
                     'total_cost' => $total,
                     'appraised_value' => $appraisedValue,
                     'accumulated_depreciation' => $depr,
                     'carrying_amount' => $carryingAmount,
-                    'remarks' => $line->remarks,
+                    'remarks' => $returnLine?->remarks,
                 ]);
             }
 
@@ -200,6 +212,129 @@ class DisposalController extends Controller
         AuditLogger::log($request->user()->id, 'disposal.submitted', $disposal, [], $request->ip(), $request->userAgent());
 
         return back()->with('status', $wasReturned ? 'Disposal resubmitted for approval.' : 'Disposal submitted for approval.');
+    }
+
+    public function edit(Disposal $disposal): View
+    {
+        $this->authorize('disposal.manage');
+        
+        abort_if(! in_array($disposal->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+        
+        $disposal->load(['lines', 'employee', 'fundCluster', 'propertyReturn']);
+        
+        $employees = Employee::orderBy('name')->get();
+        $fundClusters = FundCluster::orderBy('code')->get();
+
+        return view('disposal.edit', compact('disposal', 'employees', 'fundClusters'));
+    }
+
+    public function update(Disposal $disposal, Request $request): RedirectResponse
+    {
+        $this->authorize('disposal.manage');
+        
+        abort_if(! in_array($disposal->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+
+        $validated = $request->validate([
+            'entity_name' => 'required|string|max:255',
+            'employee_id' => 'required|exists:employees,id',
+            'designation' => 'nullable|string|max:255',
+            'station' => 'nullable|string|max:255',
+            'fund_cluster_id' => 'required|exists:fund_clusters,id',
+            'disposal_date' => 'required|date',
+            'or_no' => 'nullable|string|max:100',
+            'sale_amount' => 'nullable|numeric|min:0',
+            'appraised_value' => 'nullable|numeric|min:0',
+            'item_disposal_condition' => 'required|string|max:100',
+            'item_disposal_condition_other' => 'nullable|string|max:255',
+            'lines' => 'required|array|min:1',
+            'lines.*.particulars' => 'required|string|max:255',
+            'lines.*.quantity' => 'required|integer|min:1',
+            'lines.*.unit' => 'required|string|max:50',
+            'lines.*.unit_cost' => 'required|numeric|min:0',
+        ]);
+
+        DB::transaction(function () use ($request, $disposal, $validated): void {
+            // Store previous values for audit
+            $previousValues = [
+                'entity_name' => $disposal->entity_name,
+                'employee_id' => $disposal->employee_id,
+                'designation' => $disposal->designation,
+                'station' => $disposal->station,
+                'fund_cluster_id' => $disposal->fund_cluster_id,
+                'disposal_date' => $disposal->disposal_date,
+            ];
+
+            // Update disposal header
+            $disposal->update([
+                'entity_name' => $validated['entity_name'],
+                'employee_id' => $validated['employee_id'],
+                'designation' => $validated['designation'] ?? null,
+                'station' => $validated['station'] ?? null,
+                'fund_cluster_id' => $validated['fund_cluster_id'],
+                'disposal_date' => $validated['disposal_date'],
+                'or_no' => $validated['or_no'] ?? null,
+                'sale_amount' => $validated['sale_amount'] ?? null,
+                'appraised_value' => $validated['appraised_value'] ?? null,
+                'item_disposal_condition' => $validated['item_disposal_condition'],
+                'item_disposal_condition_other' => $validated['item_disposal_condition_other'] ?? null,
+            ]);
+
+            // Store line items for audit before deletion
+            $oldLineCount = $disposal->lines()->count();
+
+            // Delete existing lines
+            $disposal->lines()->delete();
+
+            // Re-create lines with new data
+            foreach ($validated['lines'] as $line) {
+                $qty = (int) $line['quantity'];
+                $unitCost = (float) $line['unit_cost'];
+                $total = $qty * $unitCost;
+                $formulaDepreciation = DisposalDepreciation::calculate(
+                    null,
+                    $validated['disposal_date'],
+                    $total
+                );
+                $carryingAmount = max(0, round($total - $formulaDepreciation, 2));
+
+                $disposal->lines()->create([
+                    'particulars' => $line['particulars'],
+                    'quantity' => $qty,
+                    'unit' => $line['unit'],
+                    'unit_cost' => $unitCost,
+                    'total_cost' => $total,
+                    'appraised_value' => (float) ($validated['appraised_value'] ?? $total),
+                    'accumulated_depreciation' => $formulaDepreciation,
+                    'carrying_amount' => $carryingAmount,
+                ]);
+            }
+
+            // Track the changes for audit
+            $changedFields = [];
+            foreach ($previousValues as $key => $value) {
+                if ($value !== $validated[$key]) {
+                    $changedFields[$key] = [
+                        'old' => $value,
+                        'new' => $validated[$key],
+                    ];
+                }
+            }
+
+            AuditLogger::log(
+                $request->user()->id,
+                'disposal.edited_after_approval',
+                $disposal,
+                array_merge(
+                    ['changed_fields' => $changedFields],
+                    ['old_line_count' => $oldLineCount, 'new_line_count' => count($validated['lines'])],
+                    ['reason' => $request->input('edit_reason') ?? 'No reason provided']
+                ),
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
+
+        return redirect()->route('disposal.show', $disposal)->with('status', 'Disposal updated successfully. Changes will be reflected in newly generated documents.');
     }
 
     public function print(Disposal $disposal, string $template, Request $request)

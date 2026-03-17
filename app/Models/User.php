@@ -38,7 +38,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
+        'role_id',
         'employee_id',
         'is_active',
     ];
@@ -69,12 +69,17 @@ class User extends Authenticatable
 
     public function hasRole(string ...$roles): bool
     {
-        return in_array($this->role, $roles, true);
+        return in_array($this->role->name ?? '', $roles, true);
     }
 
     public static function roleOptions(): array
     {
-        return self::ROLE_LABELS;
+        return Role::pluck('label', 'id')->toArray();
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
     }
 
     public function employee(): BelongsTo

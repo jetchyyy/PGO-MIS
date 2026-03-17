@@ -81,7 +81,7 @@
         </tr>
     </thead>
     <tbody>
-        @php($remainingRows = max(5 - $disposal->lines->count(), 0))
+        @php($remainingRows = max(15 - $disposal->lines->count(), 0))
         @foreach($disposal->lines as $line)
         <tr class="item-rows">
             <td>{{ $line->particulars }}</td>

@@ -74,11 +74,11 @@ class ApprovalDocumentControlTest extends TestCase
 
         $this->assertCount(5, $issuance->documentControls);
         $this->assertSame(
-            ['ICS', 'REGSPI', 'SPC', 'SPLV', 'TAG'],
+            ['ICS-SPLV', 'ICS-SPLV', 'REGSPI', 'SPC', 'TAG'],
             $issuance->documentControls->pluck('document_code')->sort()->values()->all()
         );
         $this->assertSame(
-            ['ICS-2026-03-0001', 'REGSPI-2026-03-0001', 'SPC-2026-03-0001', 'SPLV-2026-03-0001', 'TAG-2026-03-0001'],
+            ['ICS-SPLV-2026-03-0001', 'ICS-SPLV-2026-03-0002', 'REGSPI-2026-03-0001', 'SPC-2026-03-0001', 'TAG-2026-03-0001'],
             $issuance->documentControls->pluck('control_no')->sort()->values()->all()
         );
     }

@@ -105,7 +105,7 @@
         </tr>
     </thead>
     <tbody>
-        @php($remainingRows = max(5 - $disposal->lines->count(), 0))
+        @php($remainingRows = max(15 - $disposal->lines->count(), 0))
         @foreach($disposal->lines as $i => $line)
         <tr class="item-rows">
             <td class="center">{{ $i + 1 }}</td>

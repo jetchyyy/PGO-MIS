@@ -43,7 +43,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-4 py-3 text-sm font-semibold text-gray-800">{{ $user->name }}</td>
                             <td class="px-4 py-3 text-sm text-gray-600">{{ $user->email }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-700">{{ \App\Models\User::roleOptions()[$user->role] ?? $user->role }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-700">{{ $user->role?->label ?? '-' }}</td>
                             <td class="px-4 py-3 text-sm text-gray-600">{{ $user->employee?->name ?? '-' }}</td>
                             <td class="px-4 py-3 text-sm">
                                 @if($user->is_active)

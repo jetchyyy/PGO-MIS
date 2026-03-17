@@ -27,17 +27,21 @@
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" d="M3 10.5 12 3l9 7.5V21H3V10.5Z"/><path stroke-width="1.8" d="M9 21v-6h6v6"/></svg>Dashboard
                 </a>
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_PROPERTY_STAFF, \App\Models\User::ROLE_ACCOUNTABLE_OFFICER))
+                @if($user->role?->hasPermission('issuance.view'))
                 <a href="{{ route('issuance.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('issuance.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path stroke-width="1.8" d="M9 8h6M9 12h6M9 16h4"/></svg>
                     Issuance
                 </a>
+                @endif
+                @if($user->role?->hasPermission('items.view'))
                 <a href="{{ route('items.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('items.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" d="M4 7h16v13H4z"/><path stroke-width="1.8" d="M9 7V4h6v3"/></svg>
                     Item Catalog
                 </a>
+                @endif
+                @if($user->role?->hasPermission('transfer.view'))
                 <a href="{{ route('transfer.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('transfer.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0-4-4m4 4-4 4m0 6H4m0 0 4-4m-4 4 4 4"/></svg>
@@ -45,7 +49,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_PROPERTY_STAFF, \App\Models\User::ROLE_APPROVING_OFFICIAL))
+                @if($user->role?->hasPermission('returns.view'))
                 <a href="{{ route('returns.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('returns.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 7h10v10H7z"/><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></svg>
@@ -53,7 +57,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_PROPERTY_STAFF))
+                @if($user->role?->hasPermission('disposal.view'))
                 <a href="{{ route('disposal.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('disposal.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2l1-12"/></svg>
@@ -61,7 +65,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_APPROVING_OFFICIAL))
+                @if($user->role?->hasPermission('approvals.view'))
                 <a href="{{ route('approvals.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('approvals.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9" stroke-width="1.8"/></svg>
@@ -69,7 +73,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_AUDIT_VIEWER, \App\Models\User::ROLE_PROPERTY_STAFF))
+                @if($user->role?->hasPermission('reports.view'))
                 <a href="{{ route('reports.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('reports.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" d="M5 19V5m0 14h14"/><path stroke-width="1.8" d="M8 16V9m4 7V7m4 9v-4"/></svg>
@@ -77,7 +81,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN, \App\Models\User::ROLE_PROPERTY_STAFF))
+                @if($user->role?->hasPermission('settings.view'))
                 <a href="{{ route('settings.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('settings.*', 'signatories.*', 'fund-clusters.*', 'offices.*', 'accountable-officers.*', 'items.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.8 1.8 0 0 0 2.6 1.1c1.6-.9 3.3.8 2.4 2.4a1.8 1.8 0 0 0 1.1 2.6c1.8.4 1.8 3 0 3.4a1.8 1.8 0 0 0-1.1 2.6c.9 1.6-.8 3.3-2.4 2.4a1.8 1.8 0 0 0-2.6 1.1c-.4 1.8-3 1.8-3.4 0a1.8 1.8 0 0 0-2.6-1.1c-1.6.9-3.3-.8-2.4-2.4a1.8 1.8 0 0 0-1.1-2.6c-1.8-.4-1.8-3 0-3.4a1.8 1.8 0 0 0 1.1-2.6c-.9-1.6.8-3.3 2.4-2.4.9.6 2.2.1 2.6-1.1Z"/><circle cx="12" cy="12" r="3" stroke-width="1.8"/></svg>
@@ -85,7 +89,7 @@
                 </a>
                 @endif
 
-                @if($user->hasRole(\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_SYSTEM_ADMIN))
+                @if($user->role?->hasPermission('users.view'))
                 <a href="{{ route('users.index') }}"
                    class="px-3 py-2 text-sm font-medium transition {{ request()->routeIs('users.*') ? 'wl-nav-active' : 'text-gray-300 hover:text-white wl-nav-hover' }}">
                     <svg class="inline h-4 w-4 mr-1 -mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="1.8" d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/><path stroke-width="1.8" d="M4 20a8 8 0 0 1 16 0"/></svg>
@@ -116,7 +120,7 @@
                          class="absolute right-0 mt-1 w-48 origin-top-right bg-white border border-gray-200 shadow-lg z-50">
                         <div class="px-4 py-2 border-b border-gray-100">
                             <p class="text-sm font-semibold text-gray-800">{{ Auth::user()->name }}</p>
-                            <p class="text-xs text-gray-500">{{ str_replace('_', ' ', Auth::user()->role) }}</p>
+                            <p class="text-xs text-gray-500">{{ Auth::user()->role?->label ?? 'No role assigned' }}</p>
                         </div>
                         <a href="{{ route('profile.edit') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                             <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -208,7 +212,7 @@
         </div>
         <div class="border-t wl-nav-border px-4 py-3">
             <p class="text-sm font-semibold text-white">{{ Auth::user()->name }}</p>
-            <p class="text-xs text-gray-400">{{ str_replace('_', ' ', Auth::user()->role) }}</p>
+            <p class="text-xs text-gray-400">{{ Auth::user()->role?->label ?? 'No role assigned' }}</p>
             <div class="mt-2 flex flex-wrap gap-3">
                 <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-1.5 text-sm text-gray-300 hover:text-white">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>

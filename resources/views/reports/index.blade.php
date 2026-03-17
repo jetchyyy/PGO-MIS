@@ -58,6 +58,15 @@
                         <p class="text-xs text-gray-400 mt-0.5">Registry of semi-PPE items</p>
                     </div>
                 </a>
+                <a href="{{ route('reports.issued_by_person') }}" class="group flex flex-col items-center gap-3 rounded border border-gray-200 bg-gray-50 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#1a2c5b] hover:shadow-md hover:bg-white">
+                    <div class="flex h-12 w-12 items-center justify-center rounded border border-gray-200 bg-white text-[#1a2c5b] transition group-hover:bg-[#1a2c5b] group-hover:text-white">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.85.669 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2a10 10 0 00-7.07 17.07"/></svg>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-700 text-sm group-hover:text-[#1a2c5b]">Issued Items by Person</p>
+                        <p class="text-xs text-gray-400 mt-0.5">See all items issued to a specific employee</p>
+                    </div>
+                </a>
                 <a href="{{ route('reports.logs') }}" class="group flex flex-col items-center gap-3 rounded border border-gray-200 bg-gray-50 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#1a2c5b] hover:shadow-md hover:bg-white">
                     <div class="flex h-12 w-12 items-center justify-center rounded border border-gray-200 bg-white text-[#1a2c5b] transition group-hover:bg-[#1a2c5b] group-hover:text-white">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>

@@ -202,6 +202,66 @@ class ReportsController extends Controller
         ]);
     }
 
+    public function issuedByPerson(Request $request): View
+    {
+        $this->authorize('reports.view');
+
+        $employees = DB::table('employees')->orderBy('name')->get();
+
+        $summary = null;
+        $lines = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25, 1, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+
+        if ($request->filled('employee_id')) {
+            $query = DB::table('property_transaction_lines as ptl')
+                ->join('property_transactions as pt', 'pt.id', '=', 'ptl.property_transaction_id')
+                ->join('employees as e', 'e.id', '=', 'pt.employee_id')
+                ->whereIn('pt.status', ['approved', 'issued'])
+                ->where('pt.employee_id', $request->integer('employee_id'))
+                ->selectRaw('
+                    pt.employee_id,
+                    e.name as employee_name,
+                    COUNT(DISTINCT pt.id) as transaction_count,
+                    COUNT(ptl.id) as line_count,
+                    COALESCE(SUM(ptl.quantity), 0) as total_quantity,
+                    COALESCE(SUM(ptl.total_cost), 0) as total_cost
+                ')
+                ->groupBy('pt.employee_id', 'e.name');
+
+            if ($request->filled('from') && $request->filled('to')) {
+                $query->whereBetween('pt.transaction_date', [$request->date('from'), $request->date('to')]);
+            }
+
+            $summary = $query->first();
+
+            $lineQuery = DB::table('property_transaction_lines as ptl')
+                ->join('property_transactions as pt', 'pt.id', '=', 'ptl.property_transaction_id')
+                ->join('employees as e', 'e.id', '=', 'pt.employee_id')
+                ->whereIn('pt.status', ['approved', 'issued'])
+                ->where('pt.employee_id', $request->integer('employee_id'))
+                ->selectRaw('pt.control_no, pt.transaction_date, ptl.description, ptl.property_no, ptl.quantity, ptl.unit, ptl.unit_cost, ptl.total_cost, e.name as employee_name')
+                ->orderByDesc('pt.transaction_date')
+                ->orderByDesc('pt.id');
+
+            if ($request->filled('from') && $request->filled('to')) {
+                $lineQuery->whereBetween('pt.transaction_date', [$request->date('from'), $request->date('to')]);
+            }
+
+            $lines = $lineQuery->paginate(25)->withQueryString();
+        }
+
+        return view('reports.issued_by_person', [
+            'employees' => $employees,
+            'selectedEmployeeId' => $request->integer('employee_id'),
+            'summary' => $summary,
+            'lines' => $lines,
+            'from' => $request->input('from'),
+            'to' => $request->input('to'),
+        ]);
+    }
+
     public function logs(): View
     {
         $this->authorize('reports.view');

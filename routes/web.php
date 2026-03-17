@@ -12,6 +12,7 @@ use App\Http\Controllers\OfficeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropertyReturnController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SignatoryController;
 use App\Http\Controllers\TransferController;
@@ -38,6 +39,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/', [IssuanceController::class, 'store'])->name('store');
         Route::get('/{issuance}', [IssuanceController::class, 'show'])->name('show');
         Route::post('/{issuance}/submit', [IssuanceController::class, 'submit'])->name('submit');
+        Route::get('/{issuance}/edit', [IssuanceController::class, 'edit'])->name('edit');
+        Route::put('/{issuance}', [IssuanceController::class, 'update'])->name('update');
         Route::get('/{issuance}/print/{template}', [IssuanceController::class, 'print'])->name('print');
     });
 
@@ -47,6 +50,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/', [TransferController::class, 'store'])->name('store');
         Route::get('/{transfer}', [TransferController::class, 'show'])->name('show');
         Route::post('/{transfer}/submit', [TransferController::class, 'submit'])->name('submit');
+        Route::get('/{transfer}/edit', [TransferController::class, 'edit'])->name('edit');
+        Route::put('/{transfer}', [TransferController::class, 'update'])->name('update');
         Route::get('/{transfer}/print/{template}', [TransferController::class, 'print'])->name('print');
     });
 
@@ -56,6 +61,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/', [PropertyReturnController::class, 'store'])->name('store');
         Route::get('/{return}', [PropertyReturnController::class, 'show'])->name('show');
         Route::post('/{return}/submit', [PropertyReturnController::class, 'submit'])->name('submit');
+        Route::get('/{return}/edit', [PropertyReturnController::class, 'edit'])->name('edit');
+        Route::put('/{return}', [PropertyReturnController::class, 'update'])->name('update');
         Route::get('/{return}/print/{template}', [PropertyReturnController::class, 'print'])->name('print');
     });
 
@@ -65,6 +72,8 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/', [DisposalController::class, 'store'])->name('store');
         Route::get('/{disposal}', [DisposalController::class, 'show'])->name('show');
         Route::post('/{disposal}/submit', [DisposalController::class, 'submit'])->name('submit');
+        Route::get('/{disposal}/edit', [DisposalController::class, 'edit'])->name('edit');
+        Route::put('/{disposal}', [DisposalController::class, 'update'])->name('update');
         Route::get('/{disposal}/print/{template}', [DisposalController::class, 'print'])->name('print');
     });
 
@@ -81,6 +90,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/breakdown', [ReportsController::class, 'breakdown'])->name('breakdown');
         Route::get('/regspi', [ReportsController::class, 'regspi'])->name('regspi');
         Route::get('/logs', [ReportsController::class, 'logs'])->name('logs');
+        Route::get('/issued-by-person', [ReportsController::class, 'issuedByPerson'])->name('issued_by_person');
     });
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
@@ -144,6 +154,15 @@ Route::middleware(['auth'])->group(function (): void {
         Route::put('/{user}', [UserController::class, 'update'])->name('update');
         Route::put('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
         Route::put('/{user}/status', [UserController::class, 'toggleStatus'])->name('toggle-status');
+    });
+
+    Route::middleware('role:super_admin,system_admin')->prefix('roles')->name('roles.')->group(function (): void {
+        Route::get('/', [RoleController::class, 'index'])->name('index');
+        Route::get('/create', [RoleController::class, 'create'])->name('create');
+        Route::post('/', [RoleController::class, 'store'])->name('store');
+        Route::get('/{role}/edit', [RoleController::class, 'edit'])->name('edit');
+        Route::put('/{role}', [RoleController::class, 'update'])->name('update');
+        Route::delete('/{role}', [RoleController::class, 'destroy'])->name('destroy');
     });
 
     Route::middleware('role:super_admin')->prefix('white-label')->name('white-label.')->group(function (): void {
