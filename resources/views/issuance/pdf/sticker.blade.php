@@ -191,7 +191,7 @@
         <div class="content">
             <div class="row"><div class="label">Name of Office:</div><div class="value">{{ $issuance->office->name ?? 'N/A' }}</div></div>
             <div class="row"><div class="label">Description:</div><div class="value description">{{ $line->description }}</div></div>
-            <div class="row"><div class="label">Property Number:</div><div class="value">{{ $line->property_no ?? 'N/A' }}</div></div>
+            <div class="row"><div class="label">{{ $line->classification === 'ppe' ? 'Property Number:' : 'Inventory Number:' }}</div><div class="value">{{ $line->property_no ?? 'N/A' }}</div></div>
             <div class="row"><div class="label">Model:</div><div class="value">{{ $model }}</div></div>
             <div class="row"><div class="label">Serial Number:</div><div class="value">{{ $serial }}</div></div>
             <div class="row"><div class="label">Acq. Cost/Date:</div><div class="value">Php {{ number_format((float) $line->unit_cost, 2) }} - {{ $acqDate }}</div></div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class UserController extends Controller
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => $validated['role'],
+            'role_id' => $validated['role_id'],
             'employee_id' => $validated['employee_id'] ?? null,
             'is_active' => true,
             'password' => Hash::make($validated['password']),
@@ -69,7 +70,7 @@ class UserController extends Controller
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => $validated['role'],
+            'role_id' => $validated['role_id'],
             'employee_id' => $validated['employee_id'] ?? null,
         ]);
 
@@ -118,7 +119,7 @@ class UserController extends Controller
 
     private function validateUserPayload(Request $request, ?User $user = null): array
     {
-        $roleOptions = array_keys($this->assignableRoleOptions($request->user(), $user));
+        $roleOptions = $this->assignableRoleOptions($request->user(), $user);
         $employeeRequiredRoles = $this->employeeRequiredRoles();
 
         $rules = [
@@ -131,9 +132,9 @@ class UserController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
-            'role' => ['required', 'string', Rule::in($roleOptions)],
+            'role_id' => ['required', 'integer', 'exists:roles,id', Rule::in(array_keys($roleOptions))],
             'employee_id' => [
-                Rule::requiredIf(fn () => in_array($request->string('role')->toString(), $employeeRequiredRoles, true)),
+                Rule::requiredIf(fn () => in_array(Role::find($request->integer('role_id'))?->name, $employeeRequiredRoles, true)),
                 'nullable',
                 'integer',
                 'exists:employees,id',
@@ -164,10 +165,18 @@ class UserController extends Controller
             return $roles;
         }
 
-        unset($roles[User::ROLE_SUPER_ADMIN], $roles[User::ROLE_SYSTEM_ADMIN]);
+        // Remove super admin and system admin roles
+        $superAdminRole = Role::where('name', User::ROLE_SUPER_ADMIN)->first();
+        $systemAdminRole = Role::where('name', User::ROLE_SYSTEM_ADMIN)->first();
+        if ($superAdminRole) {
+            unset($roles[$superAdminRole->id]);
+        }
+        if ($systemAdminRole) {
+            unset($roles[$systemAdminRole->id]);
+        }
 
-        if ($target !== null && isset(User::roleOptions()[$target->role])) {
-            $roles[$target->role] = User::roleOptions()[$target->role];
+        if ($target !== null && $target->role_id && isset($roles[$target->role_id])) {
+            // Already included
         }
 
         return $roles;

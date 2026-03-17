@@ -202,6 +202,111 @@ class IssuanceController extends Controller
         return back()->with('status', $wasReturned ? 'Issuance resubmitted for approval.' : 'Issuance submitted for approval.');
     }
 
+    public function edit(PropertyTransaction $issuance): View
+    {
+        $this->authorize('issuance.manage');
+        
+        // Only allow editing of approved or issued documents
+        abort_if(! in_array($issuance->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+        
+        $issuance->load(['lines', 'office', 'employee', 'fundCluster']);
+        
+        $offices = Office::orderBy('name')->get();
+        $employees = Employee::orderBy('name')->get();
+        $fundClusters = FundCluster::orderBy('code')->get();
+
+        return view('issuance.edit', compact('issuance', 'offices', 'employees', 'fundClusters'));
+    }
+
+    public function update(PropertyTransaction $issuance, Request $request): RedirectResponse
+    {
+        $this->authorize('issuance.manage');
+        
+        // Only allow editing of approved or issued documents
+        abort_if(! in_array($issuance->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+
+        $validated = $request->validate([
+            'entity_name' => 'required|string|max:255',
+            'office_id' => 'required|exists:offices,id',
+            'employee_id' => 'required|exists:employees,id',
+            'fund_cluster_id' => 'required|exists:fund_clusters,id',
+            'transaction_date' => 'required|date',
+            'reference_no' => 'nullable|string|max:255',
+            'lines' => 'required|array|min:1',
+            'lines.*.description' => 'required|string|max:255',
+            'lines.*.quantity' => 'required|integer|min:1',
+            'lines.*.unit' => 'required|string|max:50',
+            'lines.*.unit_cost' => 'required|numeric|min:0',
+            'lines.*.estimated_useful_life' => 'nullable|string|max:50',
+            'lines.*.remarks' => 'nullable|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($request, $issuance, $validated): void {
+            // Store previous values for audit
+            $previousValues = [
+                'entity_name' => $issuance->entity_name,
+                'office_id' => $issuance->office_id,
+                'employee_id' => $issuance->employee_id,
+                'fund_cluster_id' => $issuance->fund_cluster_id,
+                'transaction_date' => $issuance->transaction_date,
+                'reference_no' => $issuance->reference_no,
+            ];
+
+            // Update transaction header
+            $issuance->update([
+                'entity_name' => $validated['entity_name'],
+                'office_id' => $validated['office_id'],
+                'employee_id' => $validated['employee_id'],
+                'fund_cluster_id' => $validated['fund_cluster_id'],
+                'transaction_date' => $validated['transaction_date'],
+                'reference_no' => $validated['reference_no'] ?? null,
+            ]);
+
+            // Delete existing lines
+            $issuance->lines()->delete();
+
+            // Re-create lines with new data
+            foreach ($validated['lines'] as $line) {
+                $unitCost = (float) $line['unit_cost'];
+                $classificationPerLine = $unitCost >= 50000 ? 'ppe' : ($unitCost >= 5000 ? 'sphv' : 'splv');
+
+                $issuance->lines()->create([
+                    'quantity' => (int) $line['quantity'],
+                    'unit' => $line['unit'],
+                    'description' => $line['description'],
+                    'unit_cost' => $unitCost,
+                    'total_cost' => ((int) $line['quantity']) * $unitCost,
+                    'classification' => $classificationPerLine,
+                    'estimated_useful_life' => $line['estimated_useful_life'] ?? null,
+                    'remarks' => $line['remarks'] ?? null,
+                    'item_status' => 'active',
+                ]);
+            }
+
+            // Track the changes for audit
+            $changedFields = [];
+            foreach ($previousValues as $key => $value) {
+                if ($value !== $validated[$key]) {
+                    $changedFields[$key] = [
+                        'old' => $value,
+                        'new' => $validated[$key],
+                    ];
+                }
+            }
+
+            AuditLogger::log(
+                $request->user()->id,
+                'issuance.edited_after_approval',
+                $issuance,
+                array_merge(['changed_fields' => $changedFields], ['reason' => $request->input('edit_reason') ?? 'No reason provided']),
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
+
+        return redirect()->route('issuance.show', $issuance)->with('status', 'Issuance updated successfully. Changes reflected in documents.');
+    }
+
     public function print(PropertyTransaction $issuance, string $template, Request $request)
     {
         $this->authorize('issuance.manage');

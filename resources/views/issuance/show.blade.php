@@ -49,6 +49,13 @@
                 </form>
                 @endif
                 @if(in_array($issuance->status, ['approved', 'issued']))
+                <a href="{{ route('issuance.edit', $issuance) }}"
+                   class="inline-flex items-center gap-1.5 rounded border border-orange-300 bg-orange-50 px-4 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 transition">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    Edit Document
+                </a>
+                @endif
+                @if(in_array($issuance->status, ['approved', 'issued']))
                 @can('transfer.manage')
                 <a href="{{ route('transfer.create', ['issuance_id' => $issuance->id]) }}"
                    class="inline-flex items-center gap-1.5 rounded border border-indigo-300 bg-indigo-50 px-4 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition">

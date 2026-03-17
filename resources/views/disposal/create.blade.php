@@ -176,20 +176,41 @@
                                     <th class="px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-gray-600">Qty</th>
                                     <th class="px-4 py-2 text-right text-xs font-bold uppercase tracking-wider text-gray-600">Unit Cost</th>
                                     <th class="px-4 py-2 text-right text-xs font-bold uppercase tracking-wider text-gray-600">Total Cost</th>
+                                    <th class="px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-gray-600">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template x-for="(line, index) in selectedReturn?.lines || []" :key="index">
                                     <tr class="border-b border-gray-100">
-                                        <td class="px-4 py-2" x-text="line.particulars"></td>
-                                        <td class="px-4 py-2 font-mono text-xs" x-text="line.property_no || '-'"></td>
-                                        <td class="px-4 py-2 text-center" x-text="line.quantity"></td>
-                                        <td class="px-4 py-2 text-right" x-text="money(line.unit_cost)"></td>
-                                        <td class="px-4 py-2 text-right font-semibold" x-text="money(line.total_cost)"></td>
+                                        <td class="px-4 py-2">
+                                            <input type="text" :name="'lines['+index+'][particulars]'" x-model="line.particulars" class="w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs" />
+                                        </td>
+                                        <td class="px-4 py-2 font-mono text-xs">
+                                            <input type="text" :name="'lines['+index+'][property_no]'" x-model="line.property_no" class="w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs" />
+                                        </td>
+                                        <td class="px-4 py-2 text-center">
+                                            <input type="number" min="0" step="1" :name="'lines['+index+'][quantity]'" x-model.number="line.quantity" class="w-16 rounded border border-gray-300 bg-white px-2 py-1 text-xs text-center" />
+                                        </td>
+                                        <td class="px-4 py-2 text-right">
+                                            <input type="number" min="0" step="0.01" :name="'lines['+index+'][unit_cost]'" x-model.number="line.unit_cost" class="w-24 rounded border border-gray-300 bg-white px-2 py-1 text-xs text-right" />
+                                        </td>
+                                        <td class="px-4 py-2 text-right font-semibold" x-text="money((Number(line.quantity) || 0) * (Number(line.unit_cost) || 0))"></td>
+                                        <td class="px-4 py-2 text-center">
+                                            <button type="button" class="text-xs text-red-600 hover:text-red-800" @click="removeLine(index)">Remove</button>
+                                        </td>
+
+                                        <!-- keep unit data in form so it can be used in WMR output -->
+                                        <input type="hidden" :name="'lines['+index+'][unit]'" x-model="line.unit" />
                                     </tr>
                                 </template>
                             </tbody>
                         </table>
+
+                        <div class="mt-3">
+                            <button type="button" class="inline-flex items-center gap-2 rounded border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50" @click="addLine()">
+                                + Add item/component
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="p-5 text-sm text-gray-500" x-show="!selectedReturn">
@@ -210,6 +231,7 @@
 <script>
 function disposalFromReturn() {
     const options = @json($returnOptions);
+    const oldLines = @json(old('lines', []));
 
     return {
         selectedReturnId: @json(old('property_return_id', $selectedReturnId ? (string) $selectedReturnId : '')),
@@ -217,6 +239,11 @@ function disposalFromReturn() {
         documentType: '',
         init() {
             this.syncReturn();
+
+            // Preserve user edits if validation fails
+            if (oldLines?.length && this.selectedReturn) {
+                this.selectedReturn.lines = oldLines;
+            }
         },
         syncReturn() {
             this.selectedReturn = this.selectedReturnId ? options[this.selectedReturnId] || null : null;
@@ -226,6 +253,26 @@ function disposalFromReturn() {
             }
 
             this.documentType = this.selectedReturn.document_type === 'PRS' ? 'IIRUP' : 'RRSEP';
+        },
+        addLine() {
+            if (!this.selectedReturn) {
+                return;
+            }
+
+            this.selectedReturn.lines.push({
+                particulars: '',
+                property_no: '',
+                quantity: 1,
+                unit_cost: 0,
+                unit: 'pc',
+            });
+        },
+        removeLine(index) {
+            if (!this.selectedReturn) {
+                return;
+            }
+
+            this.selectedReturn.lines.splice(index, 1);
         },
         money(value) {
             return Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

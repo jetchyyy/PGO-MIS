@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-@php $user = auth()->user(); $role = $user->role; @endphp
+@php $user = auth()->user(); $role = $user->role->name ?? 'No Role'; @endphp
 
 {{-- Content Header --}}
 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -9,7 +9,7 @@
         <h1 class="text-2xl font-bold text-gray-800 leading-tight">Dashboard</h1>
         <p class="text-sm text-gray-500 mt-0.5">
             Welcome, <strong>{{ $user->name }}</strong> &mdash;
-            <span class="inline-block bg-[#007bff] text-white text-xs font-semibold px-2 py-0.5 ml-1 align-middle">{{ str_replace('_', ' ', $role) }}</span>
+            <span class="inline-block bg-[#007bff] text-white text-xs font-semibold px-2 py-0.5 ml-1 align-middle">{{ ucwords(str_replace('_', ' ', $role)) }}</span>
         </p>
     </div>
     <div class="hidden sm:block text-right">

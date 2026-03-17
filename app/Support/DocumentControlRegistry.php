@@ -17,12 +17,19 @@ class DocumentControlRegistry
         $sourceDate = self::sourceDateFor($record);
 
         foreach ($templates as $document) {
+            $isMergedIcs = $record instanceof PropertyTransaction
+                && in_array($record->document_type, ['ICS-SPLV', 'ICS-SPHV'], true)
+                && in_array($document['template'], ['ics', 'classification_splv', 'classification_sphv'], true);
+
+            $documentCode = $isMergedIcs ? $record->document_type : $document['code'];
+            $controlNo = NumberGenerator::nextDocument($documentCode, $sourceDate);
+
             $record->documentControls()->firstOrCreate(
                 ['template_name' => $document['template']],
                 [
-                    'document_code' => $document['code'],
+                    'document_code' => $documentCode,
                     'document_title' => $document['title'],
-                    'control_no' => NumberGenerator::nextDocument($document['code'], $sourceDate),
+                    'control_no' => $controlNo,
                     'generated_on' => $sourceDate,
                 ]
             );

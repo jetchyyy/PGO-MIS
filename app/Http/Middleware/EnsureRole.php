@@ -14,7 +14,7 @@ class EnsureRole
 
         abort_unless($user, 401);
 
-        if (!empty($roles) && !in_array($user->role, $roles, true)) {
+        if (!empty($roles) && !in_array($user->role->name ?? '', $roles, true)) {
             abort(403, 'Insufficient role privileges.');
         }
 

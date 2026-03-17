@@ -94,7 +94,7 @@
         </tr>
     </thead>
     <tbody>
-        @php($remainingRows = max(5 - $issuance->lines->count(), 0))
+        @php($remainingRows = max(15 - $issuance->lines->count(), 0))
         @foreach($issuance->lines as $line)
         <tr class="item-rows">
             <td class="center">{{ $line->quantity }}</td>

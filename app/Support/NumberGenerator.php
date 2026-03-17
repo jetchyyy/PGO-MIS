@@ -16,6 +16,8 @@ class NumberGenerator
     private const DOCUMENT_CONTROL_PREFIXES = [
         'PAR',
         'ICS',
+        'ICS-SPLV',
+        'ICS-SPHV',
         'PTR',
         'ITR',
         'PRS',
@@ -34,6 +36,7 @@ class NumberGenerator
 
     private const DOCUMENT_SOURCES = [
         'PAR' => [PropertyTransaction::class, 'transaction_date'],
+        'ICS' => [PropertyTransaction::class, 'transaction_date'],
         'ICS-SPLV' => [PropertyTransaction::class, 'transaction_date'],
         'ICS-SPHV' => [PropertyTransaction::class, 'transaction_date'],
         'PTR' => [Transfer::class, 'transfer_date'],

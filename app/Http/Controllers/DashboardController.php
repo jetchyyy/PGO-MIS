@@ -21,7 +21,7 @@ class DashboardController extends Controller
             'pending_approvals' => Approval::where('status', 'pending')->count(),
         ];
 
-        if ($user->role === User::ROLE_SYSTEM_ADMIN) {
+        if ($user->hasRole(User::ROLE_SUPER_ADMIN, User::ROLE_SYSTEM_ADMIN)) {
             return view('dashboard.admin', compact('stats'));
         }
 

@@ -202,7 +202,7 @@
                         </div>
                         <div>
                             <p class="text-lg font-bold text-gray-800">{{ Auth::user()->name }}</p>
-                            <p class="text-xs text-gray-500">{{ str_replace('_', ' ', Auth::user()->role) }}</p>
+                            <p class="text-xs text-gray-500">{{ Auth::user()->role?->label ?? 'No role assigned' }}</p>
                         </div>
                     </div>
                     <p class="text-sm text-gray-600">Update your profile information, email address, and password.</p>
@@ -235,6 +235,31 @@
                 </div>
                 <div class="px-5 py-2.5 bg-gray-50 border-t border-gray-100 text-xs font-semibold text-[#1a2c5b] group-hover:text-blue-700 flex items-center gap-1">
                     Manage Accounts
+                    <svg class="h-3 w-3 transition group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </div>
+            </a>
+
+            {{-- Roles Card --}}
+            <a href="{{ route('roles.index') }}" class="group bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md hover:border-[#1a2c5b]/30 transition overflow-hidden">
+                <div class="px-5 py-3 border-b border-gray-200 bg-[#1a2c5b]">
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-[#c8a84b]">Roles</h2>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="flex-shrink-0 h-12 w-12 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center">
+                            <svg class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-800">{{ \App\Models\Role::count() }}</p>
+                            <p class="text-xs text-gray-500">defined roles</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600">Create and manage user roles with specific permissions for navigation and features.</p>
+                </div>
+                <div class="px-5 py-2.5 bg-gray-50 border-t border-gray-100 text-xs font-semibold text-[#1a2c5b] group-hover:text-blue-700 flex items-center gap-1">
+                    Manage Roles
                     <svg class="h-3 w-3 transition group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </div>
             </a>
