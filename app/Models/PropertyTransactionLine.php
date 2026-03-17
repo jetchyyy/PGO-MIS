@@ -13,7 +13,7 @@ class PropertyTransactionLine extends Model
 
     protected $fillable = [
         'property_transaction_id', 'item_id', 'inventory_item_id', 'quantity', 'unit', 'description', 'property_no', 'date_acquired',
-        'unit_cost', 'total_cost', 'classification', 'estimated_useful_life', 'remarks', 'item_status',
+        'serial_number', 'unit_cost', 'total_cost', 'classification', 'estimated_useful_life', 'remarks', 'item_status',
     ];
 
     protected $casts = [

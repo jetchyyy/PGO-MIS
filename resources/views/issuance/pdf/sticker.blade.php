@@ -171,7 +171,7 @@
         $acqDate = optional($line->date_acquired)->format('M d, Y') ?? optional($issuance->transaction_date)->format('M d, Y');
         $accountable = trim((string) ($inventory?->accountable_name ?? $inventory?->currentEmployee?->name ?? $issuance->employee->name ?? ''));
         $model = trim((string) ($inventory?->model ?? ''));
-        $serial = trim((string) ($inventory?->serial_number ?? ''));
+        $serial = trim((string) ($inventory?->serial_number ?? $line->serial_number ?? ''));
         if ($accountable === '') {
             $accountable = 'N/A';
         }

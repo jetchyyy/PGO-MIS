@@ -217,6 +217,9 @@
                                         @if($line->property_no)
                                         <div class="text-xs text-gray-400 mt-0.5">Prop No: {{ $line->property_no }}</div>
                                         @endif
+                                        @if($line->serial_number)
+                                        <div class="text-xs text-gray-400 whitespace-pre-line">Serial No: {{ $line->serial_number }}</div>
+                                        @endif
                                         @if($line->date_acquired)
                                         <div class="text-xs text-gray-400">Acquired: {{ \Carbon\Carbon::parse($line->date_acquired)->format('M d, Y') }}</div>
                                         @endif

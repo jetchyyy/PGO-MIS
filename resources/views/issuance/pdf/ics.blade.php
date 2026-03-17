@@ -16,6 +16,7 @@
     td.numeric { text-align: right; }
     td.center { text-align: center; }
     .item-rows td { min-height: 18px; }
+    .description-lines { white-space: pre-line; }
 
     .sig-box { border: 1px solid #000; padding: 6px 10px; }
     .sig-label { font-weight: bold; font-size: 9pt; margin-bottom: 6px; }
@@ -100,7 +101,12 @@
             <td class="center">{{ $line->unit }}</td>
             <td class="numeric">{{ number_format($line->unit_cost, 2) }}</td>
             <td class="numeric">{{ number_format($line->total_cost, 2) }}</td>
-            <td>{{ $line->description }}</td>
+            <td>
+                <div>{{ $line->description }}</div>
+                @if($line->serial_number)
+                <div class="description-lines">SN: {{ $line->serial_number }}</div>
+                @endif
+            </td>
             <td class="center" style="color:#cc0000;">{{ $line->property_no ?? '' }}</td>
             <td class="center">{{ $line->estimated_useful_life ?? '' }}</td>
         </tr>
