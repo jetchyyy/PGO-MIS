@@ -254,6 +254,111 @@ class PropertyReturnController extends Controller
         return back()->with('status', $wasReturned ? 'Return resubmitted for approval.' : 'Return submitted for approval.');
     }
 
+    public function edit(PropertyReturn $return): View
+    {
+        $this->authorize('return.manage');
+        
+        abort_if(! in_array($return->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+        
+        $return->load(['lines', 'employee', 'fundCluster']);
+        
+        $employees = Employee::orderBy('name')->get();
+        $fundClusters = FundCluster::orderBy('code')->get();
+
+        return view('returns.edit', compact('return', 'employees', 'fundClusters'));
+    }
+
+    public function update(PropertyReturn $return, Request $request): RedirectResponse
+    {
+        $this->authorize('return.manage');
+        
+        abort_if(! in_array($return->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+
+        $validated = $request->validate([
+            'entity_name' => 'required|string|max:255',
+            'employee_id' => 'required|exists:employees,id',
+            'designation' => 'nullable|string|max:255',
+            'station' => 'nullable|string|max:255',
+            'fund_cluster_id' => 'required|exists:fund_clusters,id',
+            'return_date' => 'required|date',
+            'return_reason' => 'nullable|string|max:500',
+            'lines' => 'required|array|min:1',
+            'lines.*.particulars' => 'required|string|max:255',
+            'lines.*.quantity' => 'required|integer|min:1',
+            'lines.*.unit' => 'required|string|max:50',
+            'lines.*.unit_cost' => 'required|numeric|min:0',
+            'lines.*.condition' => 'required|string|max:100',
+            'lines.*.remarks' => 'nullable|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($request, $return, $validated): void {
+            // Store previous values for audit
+            $previousValues = [
+                'entity_name' => $return->entity_name,
+                'employee_id' => $return->employee_id,
+                'designation' => $return->designation,
+                'station' => $return->station,
+                'fund_cluster_id' => $return->fund_cluster_id,
+                'return_date' => $return->return_date,
+            ];
+
+            // Update return header
+            $return->update([
+                'entity_name' => $validated['entity_name'],
+                'employee_id' => $validated['employee_id'],
+                'designation' => $validated['designation'] ?? null,
+                'station' => $validated['station'] ?? null,
+                'fund_cluster_id' => $validated['fund_cluster_id'],
+                'return_date' => $validated['return_date'],
+                'return_reason' => $validated['return_reason'] ?? null,
+            ]);
+
+            // Store line items for audit before deletion
+            $oldLineCount = $return->lines()->count();
+
+            // Delete existing lines
+            $return->lines()->delete();
+
+            // Re-create lines with new data
+            foreach ($validated['lines'] as $line) {
+                $return->lines()->create([
+                    'quantity' => (int) $line['quantity'],
+                    'unit' => $line['unit'],
+                    'particulars' => $line['particulars'],
+                    'unit_cost' => (float) $line['unit_cost'],
+                    'condition' => $line['condition'],
+                    'remarks' => $line['remarks'] ?? null,
+                ]);
+            }
+
+            // Track the changes for audit
+            $changedFields = [];
+            foreach ($previousValues as $key => $value) {
+                if ($value !== $validated[$key]) {
+                    $changedFields[$key] = [
+                        'old' => $value,
+                        'new' => $validated[$key],
+                    ];
+                }
+            }
+
+            AuditLogger::log(
+                $request->user()->id,
+                'return.edited_after_approval',
+                $return,
+                array_merge(
+                    ['changed_fields' => $changedFields],
+                    ['old_line_count' => $oldLineCount, 'new_line_count' => count($validated['lines'])],
+                    ['reason' => $request->input('edit_reason') ?? 'No reason provided']
+                ),
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
+
+        return redirect()->route('returns.show', $return)->with('status', 'Return updated successfully. Changes will be reflected in newly generated documents.');
+    }
+
     public function print(PropertyReturn $return, string $template, Request $request)
     {
         $this->authorize('return.manage');

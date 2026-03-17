@@ -221,6 +221,110 @@ class TransferController extends Controller
         return back()->with('status', $wasReturned ? 'Transfer resubmitted for approval.' : 'Transfer submitted for approval.');
     }
 
+    public function edit(Transfer $transfer): View
+    {
+        $this->authorize('transfer.manage');
+        
+        abort_if(! in_array($transfer->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+        
+        $transfer->load(['lines', 'fromEmployee', 'toEmployee', 'fundCluster']);
+        
+        $employees = Employee::orderBy('name')->get();
+        $fundClusters = FundCluster::orderBy('code')->get();
+
+        return view('transfer.edit', compact('transfer', 'employees', 'fundClusters'));
+    }
+
+    public function update(Transfer $transfer, Request $request): RedirectResponse
+    {
+        $this->authorize('transfer.manage');
+        
+        abort_if(! in_array($transfer->status, ['approved', 'issued'], true), 422, 'Only approved or issued documents can be edited.');
+
+        $validated = $request->validate([
+            'entity_name' => 'required|string|max:255',
+            'from_employee_id' => 'required|exists:employees,id',
+            'to_employee_id' => 'required|exists:employees,id',
+            'fund_cluster_id' => 'required|exists:fund_clusters,id',
+            'transfer_type' => 'required|string|in:reassignment_recall,transfer,others',
+            'transfer_type_other' => 'nullable|string|max:255',
+            'transfer_date' => 'required|date',
+            'lines' => 'required|array|min:1',
+            'lines.*.description' => 'required|string|max:255',
+            'lines.*.quantity' => 'required|integer|min:1',
+            'lines.*.unit' => 'required|string|max:50',
+            'lines.*.amount' => 'required|numeric|min:0',
+            'lines.*.condition' => 'required|string|max:100',
+        ]);
+
+        DB::transaction(function () use ($request, $transfer, $validated): void {
+            // Store previous values for audit
+            $previousValues = [
+                'entity_name' => $transfer->entity_name,
+                'from_employee_id' => $transfer->from_employee_id,
+                'to_employee_id' => $transfer->to_employee_id,
+                'fund_cluster_id' => $transfer->fund_cluster_id,
+                'transfer_type' => $transfer->transfer_type,
+                'transfer_date' => $transfer->transfer_date,
+            ];
+
+            // Update transfer header
+            $transfer->update([
+                'entity_name' => $validated['entity_name'],
+                'from_employee_id' => $validated['from_employee_id'],
+                'to_employee_id' => $validated['to_employee_id'],
+                'fund_cluster_id' => $validated['fund_cluster_id'],
+                'transfer_type' => $validated['transfer_type'],
+                'transfer_type_other' => $validated['transfer_type_other'] ?? null,
+                'transfer_date' => $validated['transfer_date'],
+            ]);
+
+            // Store line items for audit before deletion
+            $oldLineCount = $transfer->lines()->count();
+            $oldLines = $transfer->lines()->get()->toArray();
+
+            // Delete existing lines
+            $transfer->lines()->delete();
+
+            // Re-create lines with new data
+            foreach ($validated['lines'] as $line) {
+                $transfer->lines()->create([
+                    'quantity' => (int) $line['quantity'],
+                    'unit' => $line['unit'],
+                    'description' => $line['description'],
+                    'amount' => (float) $line['amount'],
+                    'condition' => $line['condition'],
+                ]);
+            }
+
+            // Track the changes for audit
+            $changedFields = [];
+            foreach ($previousValues as $key => $value) {
+                if ($value !== $validated[$key]) {
+                    $changedFields[$key] = [
+                        'old' => $value,
+                        'new' => $validated[$key],
+                    ];
+                }
+            }
+
+            AuditLogger::log(
+                $request->user()->id,
+                'transfer.edited_after_approval',
+                $transfer,
+                array_merge(
+                    ['changed_fields' => $changedFields],
+                    ['old_line_count' => $oldLineCount, 'new_line_count' => count($validated['lines'])],
+                    ['reason' => $request->input('edit_reason') ?? 'No reason provided']
+                ),
+                $request->ip(),
+                $request->userAgent()
+            );
+        });
+
+        return redirect()->route('transfer.show', $transfer)->with('status', 'Transfer updated successfully. Changes will be reflected in newly generated documents.');
+    }
+
     public function print(Transfer $transfer, string $template, Request $request)
     {
         $this->authorize('transfer.manage');

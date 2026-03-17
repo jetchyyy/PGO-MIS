@@ -25,6 +25,14 @@ class DisposalStoreRequest extends FormRequest
             'sale_amount' => ['nullable', 'numeric', 'min:0'],
             'appraised_value' => ['nullable', 'numeric', 'min:0'],
             'document_type' => ['nullable', 'in:'.implode(',', Disposal::documentTypes())],
+
+            // Allow modification of return lines so users can indicate parts/components being disposed (e.g. battery, wheel)
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.particulars' => ['required', 'string', 'max:255'],
+            'lines.*.quantity' => ['required', 'numeric', 'min:1'],
+            'lines.*.unit' => ['nullable', 'string', 'max:50'],
+            'lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.property_no' => ['nullable', 'string', 'max:255'],
         ];
     }
 }
