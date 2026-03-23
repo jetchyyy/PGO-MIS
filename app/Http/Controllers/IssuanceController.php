@@ -29,6 +29,8 @@ class IssuanceController extends Controller
         $this->authorize('issuance.manage');
 
         $documentTab = strtolower($request->string('doc', 'all')->toString());
+        $perPage = (int) $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100]) ? $perPage : 10;
 
         $issuances = PropertyTransaction::query()
             ->with(['office', 'employee', 'fundCluster', 'documentControls'])
@@ -38,9 +40,9 @@ class IssuanceController extends Controller
             ->when($documentTab === 'sphv', fn ($q) => $q->where('document_type', 'ICS-SPHV'))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->latest('id')
-            ->paginate(20);
+            ->paginate($perPage);
 
-        return view('issuance.index', compact('issuances', 'documentTab'));
+        return view('issuance.index', compact('issuances', 'documentTab', 'perPage'));
     }
 
     public function create(): View
@@ -216,6 +218,34 @@ class IssuanceController extends Controller
         $fundClusters = FundCluster::orderBy('code')->get();
 
         return view('issuance.edit', compact('issuance', 'offices', 'employees', 'fundClusters'));
+    }
+
+    public function destroy(PropertyTransaction $issuance, Request $request): RedirectResponse
+    {
+        $this->authorize('issuance.manage');
+        
+        // Only allow deletion of draft or returned records
+        abort_if(! in_array($issuance->status, ['draft', 'returned'], true), 403, 'Only draft issuance records can be deleted.');
+
+        DB::transaction(function () use ($request, $issuance): void {
+            // Delete related lines
+            $issuance->lines()->delete();
+            
+            // Delete related approvals
+            $issuance->approvals()->delete();
+            
+            // Delete related document controls
+            $issuance->documentControls()->delete();
+            
+            // Log the deletion
+            AuditLogger::log($request->user()->id, 'issuance.deleted', $issuance, [], $request->ip(), $request->userAgent());
+            
+            // Delete the issuance record
+            $issuance->delete();
+        });
+
+        return redirect()->route('issuance.index')
+            ->with('status', 'Issuance record deleted successfully.');
     }
 
     public function update(PropertyTransaction $issuance, Request $request): RedirectResponse

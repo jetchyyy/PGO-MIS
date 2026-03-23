@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Employee;
 use App\Models\FundCluster;
 use App\Models\Office;
 use App\Models\PrintLog;
@@ -145,6 +146,82 @@ class ReportsController extends Controller
                 ->get(),
             'users' => $this->reportUsers(),
             'filterQuery' => $this->exportQuery($request),
+        ]);
+    }
+
+    public function issuedByPerson(Request $request): View
+    {
+        $this->authorize('reports.view');
+
+        $selectedEmployeeId = $request->input('employee_id');
+        $from = $request->input('from');
+        $to = $request->input('to');
+
+        // Get employees list
+        $employees = Employee::orderBy('name')->get();
+
+        // Build query for lines
+        $query = DB::table('property_transaction_lines as ptl')
+            ->join('property_transactions as pt', 'pt.id', '=', 'ptl.property_transaction_id')
+            ->join('employees as e', 'e.id', '=', 'pt.employee_id')
+            ->where('pt.document_type', 'issuance')
+            ->whereIn('pt.status', ['approved', 'issued']);
+
+        // Apply filters
+        if (!empty($selectedEmployeeId)) {
+            $query->where('pt.employee_id', $selectedEmployeeId);
+        }
+        if (!empty($from) && !empty($to)) {
+            $query->whereBetween('pt.transaction_date', [$from, $to]);
+        }
+
+        // Get lines
+        $lines = $query
+            ->selectRaw('
+                pt.control_no,
+                pt.transaction_date,
+                ptl.description,
+                ptl.property_no,
+                ptl.quantity,
+                ptl.unit,
+                ptl.unit_cost,
+                ptl.total_cost
+            ')
+            ->orderByDesc('pt.transaction_date')
+            ->orderByDesc('ptl.id')
+            ->paginate(25)
+            ->withQueryString();
+
+        // Get summary if employee is selected
+        $summary = null;
+        if (!empty($selectedEmployeeId)) {
+            $summaryQuery = DB::table('property_transaction_lines as ptl')
+                ->join('property_transactions as pt', 'pt.id', '=', 'ptl.property_transaction_id')
+                ->join('employees as e', 'e.id', '=', 'pt.employee_id')
+                ->where('pt.employee_id', $selectedEmployeeId)
+                ->where('pt.document_type', 'issuance')
+                ->whereIn('pt.status', ['approved', 'issued']);
+
+            if (!empty($from) && !empty($to)) {
+                $summaryQuery->whereBetween('pt.transaction_date', [$from, $to]);
+            }
+
+            $summary = $summaryQuery->selectRaw('
+                COALESCE(e.name, "Unknown") as employee_name,
+                COUNT(DISTINCT pt.id) as transaction_count,
+                COUNT(ptl.id) as line_count,
+                COALESCE(SUM(ptl.quantity), 0) as total_quantity,
+                COALESCE(SUM(ptl.total_cost), 0) as total_cost
+            ')->first();
+        }
+
+        return view('reports.issued_by_person', [
+            'employees' => $employees,
+            'selectedEmployeeId' => $selectedEmployeeId,
+            'from' => $from,
+            'to' => $to,
+            'lines' => $lines,
+            'summary' => $summary,
         ]);
     }
 

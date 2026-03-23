@@ -41,6 +41,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/{issuance}/submit', [IssuanceController::class, 'submit'])->name('submit');
         Route::get('/{issuance}/edit', [IssuanceController::class, 'edit'])->name('edit');
         Route::put('/{issuance}', [IssuanceController::class, 'update'])->name('update');
+        Route::delete('/{issuance}', [IssuanceController::class, 'destroy'])->name('destroy');
         Route::get('/{issuance}/print/{template}', [IssuanceController::class, 'print'])->name('print');
     });
 
@@ -52,6 +53,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/{transfer}/submit', [TransferController::class, 'submit'])->name('submit');
         Route::get('/{transfer}/edit', [TransferController::class, 'edit'])->name('edit');
         Route::put('/{transfer}', [TransferController::class, 'update'])->name('update');
+        Route::delete('/{transfer}', [TransferController::class, 'destroy'])->name('destroy');
         Route::get('/{transfer}/print/{template}', [TransferController::class, 'print'])->name('print');
     });
 
@@ -63,6 +65,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/{return}/submit', [PropertyReturnController::class, 'submit'])->name('submit');
         Route::get('/{return}/edit', [PropertyReturnController::class, 'edit'])->name('edit');
         Route::put('/{return}', [PropertyReturnController::class, 'update'])->name('update');
+        Route::delete('/{return}', [PropertyReturnController::class, 'destroy'])->name('destroy');
         Route::get('/{return}/print/{template}', [PropertyReturnController::class, 'print'])->name('print');
     });
 
@@ -74,6 +77,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/{disposal}/submit', [DisposalController::class, 'submit'])->name('submit');
         Route::get('/{disposal}/edit', [DisposalController::class, 'edit'])->name('edit');
         Route::put('/{disposal}', [DisposalController::class, 'update'])->name('update');
+        Route::delete('/{disposal}', [DisposalController::class, 'destroy'])->name('destroy');
         Route::get('/{disposal}/print/{template}', [DisposalController::class, 'print'])->name('print');
     });
 
@@ -90,6 +94,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/breakdown', [ReportsController::class, 'breakdown'])->name('breakdown');
         Route::get('/regspi', [ReportsController::class, 'regspi'])->name('regspi');
         Route::get('/logs', [ReportsController::class, 'logs'])->name('logs');
+        Route::get('/issued-by-person', [ReportsController::class, 'issuedByPerson'])->name('issued_by_person');
         Route::get('/export/{report}/{format}', [ReportsController::class, 'export'])->name('export');
     });
 

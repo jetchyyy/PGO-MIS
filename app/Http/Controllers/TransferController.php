@@ -29,14 +29,16 @@ class TransferController extends Controller
         $this->authorize('transfer.manage');
 
         $documentTab = strtolower($request->string('doc', 'all')->toString());
+        $perPage = (int) $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100]) ? $perPage : 10;
 
         $transfers = Transfer::query()
             ->with(['fromEmployee', 'toEmployee', 'documentControls'])
             ->when(in_array($documentTab, ['ptr', 'itr'], true), fn ($q) => $q->where('document_type', strtoupper($documentTab)))
             ->latest('id')
-            ->paginate(20);
+            ->paginate($perPage);
 
-        return view('transfer.index', compact('transfers', 'documentTab'));
+        return view('transfer.index', compact('transfers', 'documentTab', 'perPage'));
     }
 
     public function create(Request $request): View
@@ -233,6 +235,34 @@ class TransferController extends Controller
         $fundClusters = FundCluster::orderBy('code')->get();
 
         return view('transfer.edit', compact('transfer', 'employees', 'fundClusters'));
+    }
+
+    public function destroy(Transfer $transfer, Request $request): RedirectResponse
+    {
+        $this->authorize('transfer.manage');
+        
+        // Only allow deletion of draft or returned records
+        abort_if(! in_array($transfer->status, ['draft', 'returned'], true), 403, 'Only draft transfer records can be deleted.');
+
+        DB::transaction(function () use ($request, $transfer): void {
+            // Delete related lines
+            $transfer->lines()->delete();
+            
+            // Delete related approvals
+            $transfer->approvals()->delete();
+            
+            // Delete related document controls
+            $transfer->documentControls()->delete();
+            
+            // Log the deletion
+            AuditLogger::log($request->user()->id, 'transfer.deleted', $transfer, [], $request->ip(), $request->userAgent());
+            
+            // Delete the transfer record
+            $transfer->delete();
+        });
+
+        return redirect()->route('transfer.index')
+            ->with('status', 'Transfer record deleted successfully.');
     }
 
     public function update(Transfer $transfer, Request $request): RedirectResponse

@@ -76,6 +76,9 @@
         <footer class="bg-white border-t border-gray-200 py-3 text-center text-xs text-gray-400">
             &copy; {{ date('Y') }} <strong>{{ $whiteLabel['app_name'] }}</strong> - {{ $whiteLabel['footer_text'] }}.
         </footer>
+
+        <!-- DarBot Chatbot Assistant -->
+        @include('components.darbot')
     </div>
 </body>
 </html>
