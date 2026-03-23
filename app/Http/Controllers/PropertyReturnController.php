@@ -29,14 +29,16 @@ class PropertyReturnController extends Controller
         $this->authorize('return.manage');
 
         $documentTab = strtolower($request->string('doc', 'all')->toString());
+        $perPage = (int) $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100]) ? $perPage : 10;
 
         $returns = PropertyReturn::query()
             ->with(['employee', 'documentControls', 'disposal'])
             ->when(in_array($documentTab, ['prs', 'rrsp'], true), fn ($q) => $q->where('document_type', strtoupper($documentTab)))
             ->latest('id')
-            ->paginate(20);
+            ->paginate($perPage);
 
-        return view('returns.index', compact('returns', 'documentTab'));
+        return view('returns.index', compact('returns', 'documentTab', 'perPage'));
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -266,6 +268,34 @@ class PropertyReturnController extends Controller
         $fundClusters = FundCluster::orderBy('code')->get();
 
         return view('returns.edit', compact('return', 'employees', 'fundClusters'));
+    }
+
+    public function destroy(PropertyReturn $return, Request $request): RedirectResponse
+    {
+        $this->authorize('return.manage');
+        
+        // Only allow deletion of draft or returned records
+        abort_if(! in_array($return->status, ['draft', 'returned'], true), 403, 'Only draft return records can be deleted.');
+
+        DB::transaction(function () use ($request, $return): void {
+            // Delete related lines
+            $return->lines()->delete();
+            
+            // Delete related approvals
+            $return->approvals()->delete();
+            
+            // Delete related document controls
+            $return->documentControls()->delete();
+            
+            // Log the deletion
+            AuditLogger::log($request->user()->id, 'return.deleted', $return, [], $request->ip(), $request->userAgent());
+            
+            // Delete the return record
+            $return->delete();
+        });
+
+        return redirect()->route('returns.index')
+            ->with('status', 'Return record deleted successfully.');
     }
 
     public function update(PropertyReturn $return, Request $request): RedirectResponse

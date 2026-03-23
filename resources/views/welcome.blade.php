@@ -59,9 +59,9 @@
                         <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-bold tracking-wide text-white transition hover:bg-white/20 md:w-auto">
+                    <a href="{{ route('login') }}" class="inline-flex items-center gap-2 text-sm font-light tracking-widest text-white/70 transition-colors hover:text-white">
                         <span>Sign In Securely</span>
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                        <svg class="h-4 w-4 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                     </a>
                 @endauth
             </div>
@@ -96,41 +96,41 @@
                     <span>Proceed to Dashboard</span>
                 </a>
             @else
-                <a href="{{ route('login') }}" class="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/20 px-6 py-4 text-base font-bold tracking-wide shadow-xl backdrop-blur-md transition hover:-translate-y-1 sm:w-auto sm:px-8" style="background-color: {{ $whiteLabel['button_color'] }}; color: {{ $whiteLabel['button_text_color'] }};">
-                    <svg class="h-6 w-6 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-2 text-base font-light tracking-widest text-white/70 transition-colors hover:text-white">
+                    <svg class="h-5 w-5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <span>Login to Portal</span>
                 </a>
             @endauth
         </div>
 
         <div class="mt-14 grid w-full grid-cols-1 gap-4 text-center sm:mt-16 sm:gap-5 md:grid-cols-2 xl:mt-24 xl:grid-cols-4 xl:gap-6">
-            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-white/30 hover:bg-white/10 sm:p-6 lg:p-8">
-                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-all group-hover:scale-110 group-hover:bg-white/20 sm:mb-5 sm:h-14 sm:w-14">
-                    <svg class="h-7 w-7 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2" stroke-width="2"/><path stroke-width="2" stroke-linecap="round" d="M8 8h8M8 12h8M8 16h5"/></svg>
+            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-blue-400/40 hover:bg-blue-500/10 sm:p-6 lg:p-8">
+                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/30 transition-all group-hover:scale-110 group-hover:bg-blue-500/30 sm:mb-5 sm:h-14 sm:w-14">
+                    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2" stroke-width="2"/><path stroke-width="2" stroke-linecap="round" d="M8 8h8M8 12h8M8 16h5"/></svg>
                 </div>
                 <h3 class="mb-2 text-base font-bold text-white sm:text-lg">Issuance Tracking</h3>
                 <p class="text-sm font-normal leading-relaxed text-white/70">Manage and track Property Acknowledgement Receipts (PAR) and Inventory Custodian Slips (ICS).</p>
             </div>
 
-            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-white/30 hover:bg-white/10 sm:p-6 lg:p-8">
-                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-all group-hover:scale-110 group-hover:bg-white/20 sm:mb-5 sm:h-14 sm:w-14">
-                    <svg class="h-7 w-7 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-emerald-400/40 hover:bg-emerald-500/10 sm:p-6 lg:p-8">
+                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30 transition-all group-hover:scale-110 group-hover:bg-emerald-500/30 sm:mb-5 sm:h-14 sm:w-14">
+                    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                 </div>
                 <h3 class="mb-2 text-base font-bold text-white sm:text-lg">Property Transfers</h3>
                 <p class="text-sm font-normal leading-relaxed text-white/70">Streamline Property Transfer Reports (PTR) securely between different offices and officers.</p>
             </div>
 
-            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-white/30 hover:bg-white/10 sm:p-6 lg:p-8">
-                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-all group-hover:scale-110 group-hover:bg-white/20 sm:mb-5 sm:h-14 sm:w-14">
-                    <svg class="h-7 w-7 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-orange-400/40 hover:bg-orange-500/10 sm:p-6 lg:p-8">
+                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500/20 text-orange-300 ring-1 ring-orange-400/30 transition-all group-hover:scale-110 group-hover:bg-orange-500/30 sm:mb-5 sm:h-14 sm:w-14">
+                    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </div>
                 <h3 class="mb-2 text-base font-bold text-white sm:text-lg">Disposal Logging</h3>
                 <p class="text-sm font-normal leading-relaxed text-white/70">Record Inspection and Inventory Reports of Unserviceable Properties (IIRUP) compliance.</p>
             </div>
 
-            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-white/30 hover:bg-white/10 sm:p-6 lg:p-8">
-                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/20 transition-all group-hover:scale-110 group-hover:bg-white/20 sm:mb-5 sm:h-14 sm:w-14">
-                    <svg class="h-7 w-7 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div class="group flex h-full flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl backdrop-blur-xl transition hover:border-violet-400/40 hover:bg-violet-500/10 sm:p-6 lg:p-8">
+                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/30 transition-all group-hover:scale-110 group-hover:bg-violet-500/30 sm:mb-5 sm:h-14 sm:w-14">
+                    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 </div>
                 <h3 class="mb-2 text-base font-bold text-white sm:text-lg">Audit and Reporting</h3>
                 <p class="text-sm font-normal leading-relaxed text-white/70">Generate printable Physical Count Reports, RegSPI, and system activity audit logs instantly.</p>

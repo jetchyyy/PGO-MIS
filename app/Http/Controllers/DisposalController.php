@@ -29,6 +29,8 @@ class DisposalController extends Controller
         $this->authorize('disposal.manage');
 
         $documentTab = strtolower($request->string('doc', 'all')->toString());
+        $perPage = (int) $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100]) ? $perPage : 10;
 
         $allowedTabs = ['iirup', 'iirusp', 'rrsep'];
 
@@ -37,9 +39,9 @@ class DisposalController extends Controller
             ->when(in_array($documentTab, $allowedTabs, true), fn ($q) => $q->where('document_type', strtoupper($documentTab)))
             ->when($documentTab === 'wmr', fn ($q) => $q->whereIn('status', ['approved', 'issued']))
             ->latest('id')
-            ->paginate(20);
+            ->paginate($perPage);
 
-        return view('disposal.index', compact('disposals', 'documentTab'));
+        return view('disposal.index', compact('disposals', 'documentTab', 'perPage'));
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -226,6 +228,36 @@ class DisposalController extends Controller
         $fundClusters = FundCluster::orderBy('code')->get();
 
         return view('disposal.edit', compact('disposal', 'employees', 'fundClusters'));
+    }
+
+    public function destroy(Disposal $disposal, Request $request): RedirectResponse
+    {
+        $this->authorize('disposal.manage');
+        
+        // Only allow deletion of draft or returned records
+        abort_if(! in_array($disposal->status, ['draft', 'returned'], true), 403, 'Only draft disposal records can be deleted.');
+
+        DB::transaction(function () use ($request, $disposal): void {
+            $disposalId = $disposal->id;
+            
+            // Delete related lines
+            $disposal->lines()->delete();
+            
+            // Delete related approvals
+            $disposal->approvals()->delete();
+            
+            // Delete related document controls
+            $disposal->documentControls()->delete();
+            
+            // Log the deletion
+            AuditLogger::log($request->user()->id, 'disposal.deleted', $disposal, [], $request->ip(), $request->userAgent());
+            
+            // Delete the disposal record
+            $disposal->delete();
+        });
+
+        return redirect()->route('disposal.index')
+            ->with('status', 'Disposal record deleted successfully.');
     }
 
     public function update(Disposal $disposal, Request $request): RedirectResponse

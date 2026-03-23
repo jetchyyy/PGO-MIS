@@ -47,6 +47,24 @@
         </div>
     </div>
 
+    {{-- Pagination Controls --}}
+    <div class="bg-white border-b border-gray-200 shadow-sm my-4">
+        <div class="w-full px-4 py-3 sm:px-6 lg:px-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-2">
+                <label for="perPage" class="text-xs font-semibold text-gray-600">Items per page:</label>
+                <select id="perPage" name="per_page" onchange="updatePerPage(this.value, 'transfer')" class="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 bg-white hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1a2c5b]">
+                    <option value="10" {{ ($perPage ?? 10) == 10 ? 'selected' : '' }}>10</option>
+                    <option value="25" {{ ($perPage ?? 10) == 25 ? 'selected' : '' }}>25</option>
+                    <option value="50" {{ ($perPage ?? 10) == 50 ? 'selected' : '' }}>50</option>
+                    <option value="100" {{ ($perPage ?? 10) == 100 ? 'selected' : '' }}>100</option>
+                </select>
+            </div>
+            <div class="text-xs text-gray-600">
+                Showing {{ $transfers->firstItem() ?? 0 }} to {{ $transfers->lastItem() ?? 0 }} of {{ $transfers->total() }} records
+            </div>
+        </div>
+    </div>
+
     {{-- Table: Full-width seamless --}}
     <div class="w-full px-4 pt-4 pb-8 sm:px-6 lg:px-8">
         <div class="overflow-x-auto">
@@ -76,9 +94,17 @@
                             </span>
                         </td>
                         <td class="px-5 py-4 text-right">
-                            <a href="{{ route('transfer.show', $row) }}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1a2c5b] hover:text-[#253d82]">
-                                View <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                            </a>
+                            <div class="inline-flex items-center gap-2">
+                                <a href="{{ route('transfer.show', $row) }}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1a2c5b] hover:text-[#253d82]">
+                                    View <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                                @if(in_array($row->status, ['draft', 'returned']))
+                                <button onclick="openDeleteModal('{{ route('transfer.destroy', $row) }}', '{{ $row->control_no }}')" class="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800">
+                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Delete
+                                </button>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -91,6 +117,52 @@
         <div class="mt-4 px-2">{{ $transfers->links() }}</div>
         @endif
     </div>
+
+    {{-- Delete Confirmation Modal --}}
+    <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full mx-4">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-bold text-gray-900">Confirm Delete</h3>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-gray-600">Are you sure you want to delete the transfer record <span id="deletingRecord" class="font-bold text-[#1a2c5b]"></span>? This action cannot be undone.</p>
+            </div>
+            <div class="flex gap-2 px-6 py-4 border-t border-gray-200 justify-end">
+                <button onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-semibold text-gray-700 border border-gray-300 rounded hover:bg-gray-50 transition">
+                    Cancel
+                </button>
+                <form id="deleteForm" method="POST" class="inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded hover:bg-red-700 transition">
+                        Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updatePerPage(value, type) {
+            const url = new URL(window.location);
+            url.searchParams.set('per_page', value);
+            window.location = url.toString();
+        }
+
+        function openDeleteModal(url, recordNo) {
+            document.getElementById('deletingRecord').textContent = recordNo;
+            document.getElementById('deleteForm').action = url;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if(e.target === this) closeDeleteModal();
+        });
+    </script>
 
 </div>
 @endsection
