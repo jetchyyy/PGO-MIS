@@ -30,10 +30,10 @@
         style="display: none; position: absolute; bottom: 80px; right: 0; z-index: 49; width: 500px; height: 650px; max-height: 85vh;"
     >
         <!-- Header -->
-        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-5 rounded-t-lg flex justify-between items-center flex-shrink-0">
+        <div class="text-white p-5 rounded-t-lg flex justify-between items-center flex-shrink-0" style="background: linear-gradient(to right, #1e3a8a, #1e40af); background-color: #1e40af;">
             <div>
-                <h3 class="font-bold text-white text-lg">DarBot Assistant</h3>
-                <p class="text-xs text-blue-100">System Help & Guidance</p>
+                <h3 class="font-bold text-lg" style="color: #ffffff; font-weight: 700;">DarBot Assistant</h3>
+                <p class="text-xs font-semibold" style="color: #ffffff; font-weight: 600;">System Help & Guidance</p>
             </div>
             <button
                 id="darbot-close"
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
         questionsContainer.innerHTML = '';
         knowledgeBase.slice(0, 5).forEach((item, index) => {
             const btn = document.createElement('button');
-            btn.className = 'w-full text-left text-base bg-gray-100 hover:bg-gray-200 text-black p-4 rounded-lg border border-gray-300 transition duration-200 hover:border-gray-400 hover:shadow-md';
+            btn.className = 'w-full text-left text-base bg-blue-600 hover:bg-blue-700 text-white font-semibold p-4 rounded-lg border-2 border-blue-700 transition duration-200 hover:shadow-lg';
             btn.textContent = item.question;
             btn.style.lineHeight = '1.6';
             btn.onclick = () => displayAnswer(item.question, item.answer);
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Add load more button if there are more questions
         if (knowledgeBase.length > 5) {
             const loadMoreBtn = document.createElement('button');
-            loadMoreBtn.className = 'w-full text-center text-base text-black hover:text-gray-800 bg-gray-150 hover:bg-gray-200 py-3 mt-3 font-semibold rounded-lg border border-gray-300 transition';
+            loadMoreBtn.className = 'w-full text-center text-base text-white font-bold hover:text-white bg-blue-600 hover:bg-blue-700 py-3 mt-3 rounded-lg border-2 border-blue-700 transition';
             loadMoreBtn.textContent = `+ ${knowledgeBase.length - 5} More Topics`;
             loadMoreBtn.onclick = () => showAllQuestions();
             questionsContainer.appendChild(loadMoreBtn);
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function() {
         questionsContainer.innerHTML = '';
         knowledgeBase.forEach((item, index) => {
             const btn = document.createElement('button');
-            btn.className = 'w-full text-left text-base bg-gray-100 hover:bg-gray-200 text-black p-4 rounded-lg border border-gray-300 transition duration-200 hover:border-gray-400 hover:shadow-md';
+            btn.className = 'w-full text-left text-base bg-blue-600 hover:bg-blue-700 text-white font-semibold p-4 rounded-lg border-2 border-blue-700 transition duration-200 hover:shadow-lg';
             btn.textContent = item.question;
             btn.style.lineHeight = '1.6';
             btn.onclick = () => displayAnswer(item.question, item.answer);
@@ -200,7 +200,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const userMsg = document.createElement('div');
         userMsg.className = 'flex justify-end mb-4';
         userMsg.innerHTML = `
-            <div class="bg-blue-500 text-white rounded-2xl rounded-tr-none px-5 py-4 max-w-sm text-base leading-relaxed shadow-md">
+            <div class="bg-blue-700 text-white rounded-2xl rounded-tr-none px-5 py-4 max-w-sm text-base leading-relaxed shadow-md font-semibold" style="color: #ffffff;">
                 ${question}
             </div>
         `;
